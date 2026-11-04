@@ -42,9 +42,10 @@ export const useAuthStore = create<AuthState>()(
           // Carga datos del usuario
           await get().fetchMe();
         } catch (err: unknown) {
+          const axiosErr = err as { response?: { data?: { message?: string }; status?: number } };
           const message =
-            (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-            'Error al iniciar sesión.';
+            axiosErr?.response?.data?.message ||
+            `Error ${axiosErr?.response?.status ?? 'de red'}: no se pudo conectar al servidor.`;
           set({ error: message, isLoading: false, isAuthenticated: false });
         }
       },

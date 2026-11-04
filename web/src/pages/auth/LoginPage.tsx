@@ -14,7 +14,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 export const LoginPage = () => {
   const navigate = useNavigate();
-  const { login, isLoading, error, isAuthenticated, clearError } = useAuthStore();
+  const { login, isLoading, error, isAuthenticated } = useAuthStore();
 
   const {
     register,
@@ -27,7 +27,7 @@ export const LoginPage = () => {
   }, [isAuthenticated, navigate]);
 
   const onSubmit = async (data: LoginForm) => {
-    clearError();
+    useAuthStore.setState({ error: null });
     await login(data);
   };
 
