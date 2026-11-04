@@ -1,0 +1,31 @@
+# ─── Entornos (NUNCA subir a GitHub) ─────────────────────────────────────────
+**/.env
+**/.env.production
+**/.env.local
+**/.env.*.local
+
+# Sí se sube (sin valores reales)
+# .env.example → OK
+
+# ─── Dependencias ─────────────────────────────────────────────────────────────
+**/node_modules/
+
+# Excepción: cliente generado de Prisma (necesario para Railway sin generate en build)
+!backend/node_modules/.prisma/
+!backend/node_modules/@prisma/client/
+
+# ─── Build ────────────────────────────────────────────────────────────────────
+**/dist/
+backend/build/
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+**/*.log
+**/npm-debug.log*
+
+# ─── OS ───────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── IDE ──────────────────────────────────────────────────────────────────────
+.vscode/settings.json
+.idea/
