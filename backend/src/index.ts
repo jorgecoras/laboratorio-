@@ -12,7 +12,6 @@ import { errorHandler, notFound } from './middlewares/errorHandler';
 import authRoutes from './modules/auth/auth.routes';
 
 const app = express();
-
 // ── Seguridad ────────────────────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
@@ -58,8 +57,23 @@ app.use(notFound);
 app.use(errorHandler);
 
 // ── Arranque ──────────────────────────────────────────────────────────────────
-app.listen(env.PORT, () => {
+app.listen(env.PORT, async () => {
   logger.info(`🚀 Servidor corriendo en http://localhost:${env.PORT} [${env.NODE_ENV}]`);
+
+  // Seed automático solo si se activa explícitamente (ej: primer deploy en Railway)
+  if (process.env.SEED_ON_START === 'true') {
+    try {
+      logger.info('🌱 Ejecutando seed automático...');
+      const { execSync } = await import('child_process');
+      execSync('node -e "require(\'ts-node\').register(); require(\'./prisma/seed.ts\')"', {
+        stdio: 'inherit',
+        cwd: process.cwd(),
+      });
+      logger.info('✅ Seed completado');
+    } catch (e) {
+      logger.error('❌ Error en seed automático', e);
+    }
+  }
 });
 
 export default app;

@@ -1,28 +1,32 @@
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import dotenv from 'dotenv';
+
+dotenv.config();
 
 const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Iniciando seed...');
 
+  const correo = process.env.ADMIN_EMAIL || 'admin@laboratorio.com';
+  const contrasena = process.env.ADMIN_PASSWORD || 'Admin123!';
+
   // Persona base para el admin
   const persona = await prisma.seguridad_Persona.upsert({
     where: { id_persona: 'seed-persona-admin-001' },
     update: {},
-    create: {
-      id_persona: 'seed-persona-admin-001',
-    },
+    create: { id_persona: 'seed-persona-admin-001' },
   });
 
   // Admin principal
-  const hash = await bcrypt.hash('Admin123!', 10);
+  const hash = await bcrypt.hash(contrasena, 10);
   const admin = await prisma.seguridad_UsuarioAdmin.upsert({
-    where: { correo: 'admin@laboratorio.com' },
+    where: { correo },
     update: {},
     create: {
       id_persona: persona.id_persona,
-      correo: 'admin@laboratorio.com',
+      correo,
       contrasena_hash: hash,
       activo: true,
     },
