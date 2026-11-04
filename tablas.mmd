@@ -1,0 +1,441 @@
+erDiagram
+  seguridad_Persona {
+    string id_persona PK
+  }
+  seguridad_UsuarioAdmin {
+    string id_admin PK
+    string id_persona FK
+    string correo
+    string contrasena_hash
+  }
+  comercial_Cliente {
+    string id_cliente PK
+    string razon_social
+    string correo
+  }
+  comercial_TipoServicio {
+    string id_tipo_servicio PK
+    string nombre
+  }
+  comercial_Servicio {
+    string id_servicio PK
+    string id_tipo_servicio FK
+    string codigo
+    string nombre
+  }
+  comercial_HistorialCostoServicio {
+    string id_costo PK
+    string id_servicio FK
+  }
+  comercial_SolicitudCotizacion {
+    string id_solicitud PK
+    string id_cliente FK
+    string estado
+  }
+  comercial_ConsultaCliente {
+    string id_consulta PK
+    string id_cliente FK
+    string id_solicitud FK
+    string estado
+  }
+  comercial_Cotizacion {
+    string id_cotizacion PK
+    string codigo
+    string id_cliente FK
+    string id_solicitud FK
+    string estado
+    string id_admin_creador FK
+  }
+  comercial_CotizacionVersion {
+    string id_version PK
+    string id_cotizacion FK
+    string id_admin_editor FK
+  }
+  comercial_CotizacionDetalle {
+    string id_detalle PK
+    string id_version FK
+    string id_servicio FK
+  }
+  inventario_Almacen {
+    string id_almacen PK
+    string nombre
+  }
+  inventario_Item {
+    string id_item PK
+    string codigo
+    string nombre
+  }
+  inventario_Lote {
+    string id_lote PK
+    string id_item FK
+  }
+  comercial_RecetaServicio {
+    string id_servicio PK
+    string id_item PK
+  }
+  compras_Proveedor {
+    string id_proveedor PK
+    string razon_social
+    string correo
+  }
+  compras_Requerimiento {
+    string id_requerimiento PK
+    string codigo
+    string estado
+    string id_admin_solicitante FK
+  }
+  compras_RequerimientoDetalle {
+    string id_requerimiento_detalle PK
+    string id_requerimiento FK
+    string id_item FK
+  }
+  compras_OrdenCompra {
+    string id_orden_compra PK
+    string codigo
+    string id_proveedor FK
+    string id_requerimiento FK
+    string estado
+  }
+  compras_OrdenCompraDetalle {
+    string id_orden_compra_detalle PK
+    string id_orden_compra FK
+    string id_item FK
+  }
+  compras_Recepcion {
+    string id_recepcion PK
+    string id_orden_compra FK
+  }
+  compras_RecepcionDetalle {
+    string id_recepcion_detalle PK
+    string id_recepcion FK
+    string id_orden_compra_detalle FK
+    string id_lote FK
+  }
+  compras_EvaluacionProveedor {
+    string id_evaluacion PK
+    string id_proveedor FK
+    string id_orden_compra FK
+  }
+  operacion_OrdenServicio {
+    string id_orden_servicio PK
+    string codigo
+    string id_version_cotizacion FK
+    string estado
+  }
+  operacion_CostoRealOrden {
+    string id_costo_real PK
+    string id_orden_servicio FK
+  }
+  inventario_Movimiento {
+    string id_movimiento PK
+    string id_almacen FK
+    string id_lote FK
+    string id_recepcion_detalle FK
+    string id_orden_servicio FK
+    string id_movimiento_revertido FK
+    string id_admin FK
+  }
+  laboratorio_Muestra {
+    string id_muestra PK
+    string codigo
+    string id_orden_servicio FK
+  }
+  laboratorio_Informe {
+    string id_informe PK
+    string codigo
+    string id_orden_servicio FK
+    string estado
+    string id_admin_editor FK
+  }
+  laboratorio_ResultadoInforme {
+    string id_resultado PK
+    string id_informe FK
+    string id_muestra FK
+    string id_analisis_programado FK
+  }
+  reportes_ReporteGenerado {
+    string id_reporte PK
+    string id_admin FK
+  }
+  reportes_IndicadorHistorico {
+    string id_indicador PK
+  }
+  auditoria_Evento {
+    string id_evento PK
+    string id_registro
+    string id_admin FK
+  }
+  ml_Dataset {
+    string id_dataset PK
+    string codigo
+  }
+  ml_EjemploEntrenamiento {
+    string id_ejemplo PK
+    string id_dataset FK
+    string id_orden_servicio FK
+    string id_item FK
+  }
+  ml_Modelo {
+    string id_modelo PK
+    string id_dataset FK
+    string nombre
+    string estado
+  }
+  ml_MetricaModelo {
+    string id_metrica PK
+    string id_modelo FK
+    string nombre
+  }
+  ml_Prediccion {
+    string id_prediccion PK
+    string id_modelo FK
+    string id_version_cotizacion FK
+    string id_item FK
+  }
+  ml_EvaluacionPrediccion {
+    string id_prediccion PK
+  }
+  seguridad_IntentoAcceso {
+    string id_intento PK
+    string id_admin FK
+  }
+  comercial_ComponenteCostoCotizacion {
+    string id_componente PK
+    string id_detalle FK
+    string id_prediccion FK
+  }
+  inventario_ConteoFisico {
+    string id_conteo PK
+    string id_almacen FK
+    string estado
+    string id_admin_responsable FK
+  }
+  inventario_ConteoFisicoDetalle {
+    string id_conteo_detalle PK
+    string id_conteo FK
+    string id_lote FK
+    string id_movimiento_ajuste FK
+  }
+  compras_RequerimientoOrdenServicio {
+    string id_requerimiento PK
+    string id_orden_servicio PK
+  }
+  laboratorio_ParametroAnalitico {
+    string id_parametro PK
+    string codigo
+    string nombre
+  }
+  laboratorio_AnalisisProgramado {
+    string id_analisis PK
+    string id_orden_servicio FK
+    string id_muestra FK
+    string id_parametro FK
+    string id_detalle_cotizacion FK
+    string estado
+  }
+  laboratorio_RectificacionInforme {
+    string id_rectificacion PK
+    string id_informe_original FK
+    string id_informe_nuevo FK
+    string id_admin FK
+  }
+  datos_FuenteRecopilacion {
+    string id_fuente PK
+    string nombre
+  }
+  datos_LoteRecopilacion {
+    string id_lote_captura PK
+    string id_fuente FK
+    string estado
+    string id_admin FK
+  }
+  datos_RegistroRecopilado {
+    string id_registro_captura PK
+    string id_lote_captura FK
+    string id_origen
+  }
+  reportes_ConsultaGuardada {
+    string id_consulta_guardada PK
+    string id_admin FK
+    string nombre
+  }
+  ml_RecomendacionReposicion {
+    string id_recomendacion PK
+    string id_prediccion FK
+    string id_item FK
+    string id_almacen FK
+    string estado
+    string id_admin_revisor FK
+    string id_requerimiento FK
+  }
+  seguridad_UsuarioCliente {
+    string id_usuario_cliente PK
+    string id_cliente FK
+    string correo
+    string contrasena_hash
+  }
+  seguridad_TokenRecuperacionCliente {
+    string id_token PK
+    string id_usuario_cliente FK
+  }
+  comercial_SolicitudDetalleAmbiental {
+    string id_solicitud_detalle PK
+    string id_solicitud FK
+  }
+  comercial_UbicacionMuestreoSolicitada {
+    string id_ubicacion PK
+    string id_solicitud FK
+  }
+  comercial_CondicionVersionCotizacion {
+    string id_condicion PK
+    string id_version FK
+  }
+  comercial_ParametroOfertado {
+    string id_parametro_ofertado PK
+    string id_detalle FK
+    string id_parametro FK
+  }
+  comercial_EntregableOfertado {
+    string id_entregable PK
+    string id_version FK
+  }
+  portal_EnvioCotizacion {
+    string id_envio PK
+    string id_version FK
+    string id_cliente FK
+    string id_admin FK
+    string estado
+  }
+  portal_RespuestaClienteCotizacion {
+    string id_respuesta PK
+    string id_envio FK
+    string id_usuario_cliente FK
+  }
+  portal_Mensaje {
+    string id_mensaje PK
+    string id_solicitud FK
+    string id_admin FK
+    string id_usuario_cliente FK
+  }
+  portal_EntregaInforme {
+    string id_entrega PK
+    string id_informe FK
+    string id_cliente FK
+    string id_admin FK
+  }
+  portal_EventoPortal {
+    string id_evento PK
+    string id_usuario_cliente FK
+    string id_cliente FK
+    string id_registro
+  }
+  datos_DocumentoCotizacionHistorica {
+    string id_documento PK
+    string id_cotizacion FK
+    string id_version FK
+    string id_proveedor FK
+  }
+  seguridad_Persona ||--o{ seguridad_UsuarioAdmin : "id_persona"
+  comercial_TipoServicio ||--o{ comercial_Servicio : "id_tipo_servicio"
+  comercial_Servicio ||--o{ comercial_HistorialCostoServicio : "id_servicio"
+  comercial_Cliente ||--o{ comercial_SolicitudCotizacion : "id_cliente"
+  comercial_Cliente ||--o{ comercial_ConsultaCliente : "id_cliente"
+  comercial_SolicitudCotizacion ||--o{ comercial_ConsultaCliente : "id_solicitud"
+  comercial_Cliente ||--o{ comercial_Cotizacion : "id_cliente"
+  comercial_SolicitudCotizacion ||--o{ comercial_Cotizacion : "id_solicitud"
+  seguridad_UsuarioAdmin ||--o{ comercial_Cotizacion : "id_admin_creador"
+  comercial_Cotizacion ||--o{ comercial_CotizacionVersion : "id_cotizacion"
+  seguridad_UsuarioAdmin ||--o{ comercial_CotizacionVersion : "id_admin_editor"
+  comercial_CotizacionVersion ||--o{ comercial_CotizacionDetalle : "id_version"
+  comercial_Servicio ||--o{ comercial_CotizacionDetalle : "id_servicio"
+  inventario_Item ||--o{ inventario_Lote : "id_item"
+  comercial_Servicio ||--o{ comercial_RecetaServicio : "id_servicio"
+  inventario_Item ||--o{ comercial_RecetaServicio : "id_item"
+  seguridad_UsuarioAdmin ||--o{ compras_Requerimiento : "id_admin_solicitante"
+  compras_Requerimiento ||--o{ compras_RequerimientoDetalle : "id_requerimiento"
+  inventario_Item ||--o{ compras_RequerimientoDetalle : "id_item"
+  compras_Proveedor ||--o{ compras_OrdenCompra : "id_proveedor"
+  compras_Requerimiento ||--o{ compras_OrdenCompra : "id_requerimiento"
+  compras_OrdenCompra ||--o{ compras_OrdenCompraDetalle : "id_orden_compra"
+  inventario_Item ||--o{ compras_OrdenCompraDetalle : "id_item"
+  compras_OrdenCompra ||--o{ compras_Recepcion : "id_orden_compra"
+  compras_Recepcion ||--o{ compras_RecepcionDetalle : "id_recepcion"
+  compras_OrdenCompraDetalle ||--o{ compras_RecepcionDetalle : "id_orden_compra_detalle"
+  inventario_Lote ||--o{ compras_RecepcionDetalle : "id_lote"
+  compras_Proveedor ||--o{ compras_EvaluacionProveedor : "id_proveedor"
+  compras_OrdenCompra ||--o{ compras_EvaluacionProveedor : "id_orden_compra"
+  comercial_CotizacionVersion ||--o{ operacion_OrdenServicio : "id_version_cotizacion"
+  operacion_OrdenServicio ||--o{ operacion_CostoRealOrden : "id_orden_servicio"
+  inventario_Almacen ||--o{ inventario_Movimiento : "id_almacen"
+  inventario_Lote ||--o{ inventario_Movimiento : "id_lote"
+  compras_RecepcionDetalle ||--o{ inventario_Movimiento : "id_recepcion_detalle"
+  operacion_OrdenServicio ||--o{ inventario_Movimiento : "id_orden_servicio"
+  seguridad_UsuarioAdmin ||--o{ inventario_Movimiento : "id_admin"
+  operacion_OrdenServicio ||--o{ laboratorio_Muestra : "id_orden_servicio"
+  operacion_OrdenServicio ||--o{ laboratorio_Informe : "id_orden_servicio"
+  seguridad_UsuarioAdmin ||--o{ laboratorio_Informe : "id_admin_editor"
+  laboratorio_Informe ||--o{ laboratorio_ResultadoInforme : "id_informe"
+  laboratorio_Muestra ||--o{ laboratorio_ResultadoInforme : "id_muestra"
+  laboratorio_AnalisisProgramado ||--o{ laboratorio_ResultadoInforme : "id_analisis_programado"
+  seguridad_UsuarioAdmin ||--o{ reportes_ReporteGenerado : "id_admin"
+  seguridad_UsuarioAdmin ||--o{ auditoria_Evento : "id_admin"
+  ml_Dataset ||--o{ ml_EjemploEntrenamiento : "id_dataset"
+  operacion_OrdenServicio ||--o{ ml_EjemploEntrenamiento : "id_orden_servicio"
+  inventario_Item ||--o{ ml_EjemploEntrenamiento : "id_item"
+  ml_Dataset ||--o{ ml_Modelo : "id_dataset"
+  ml_Modelo ||--o{ ml_MetricaModelo : "id_modelo"
+  ml_Modelo ||--o{ ml_Prediccion : "id_modelo"
+  comercial_CotizacionVersion ||--o{ ml_Prediccion : "id_version_cotizacion"
+  inventario_Item ||--o{ ml_Prediccion : "id_item"
+  ml_Prediccion ||--o{ ml_EvaluacionPrediccion : "id_prediccion"
+  seguridad_UsuarioAdmin ||--o{ seguridad_IntentoAcceso : "id_admin"
+  comercial_CotizacionDetalle ||--o{ comercial_ComponenteCostoCotizacion : "id_detalle"
+  ml_Prediccion ||--o{ comercial_ComponenteCostoCotizacion : "id_prediccion"
+  inventario_Almacen ||--o{ inventario_ConteoFisico : "id_almacen"
+  seguridad_UsuarioAdmin ||--o{ inventario_ConteoFisico : "id_admin_responsable"
+  inventario_ConteoFisico ||--o{ inventario_ConteoFisicoDetalle : "id_conteo"
+  inventario_Lote ||--o{ inventario_ConteoFisicoDetalle : "id_lote"
+  inventario_Movimiento ||--o{ inventario_ConteoFisicoDetalle : "id_movimiento_ajuste"
+  compras_Requerimiento ||--o{ compras_RequerimientoOrdenServicio : "id_requerimiento"
+  operacion_OrdenServicio ||--o{ compras_RequerimientoOrdenServicio : "id_orden_servicio"
+  operacion_OrdenServicio ||--o{ laboratorio_AnalisisProgramado : "id_orden_servicio"
+  laboratorio_Muestra ||--o{ laboratorio_AnalisisProgramado : "id_muestra"
+  laboratorio_ParametroAnalitico ||--o{ laboratorio_AnalisisProgramado : "id_parametro"
+  comercial_CotizacionDetalle ||--o{ laboratorio_AnalisisProgramado : "id_detalle_cotizacion"
+  laboratorio_Informe ||--o{ laboratorio_RectificacionInforme : "id_informe_original"
+  laboratorio_Informe ||--o{ laboratorio_RectificacionInforme : "id_informe_nuevo"
+  seguridad_UsuarioAdmin ||--o{ laboratorio_RectificacionInforme : "id_admin"
+  datos_FuenteRecopilacion ||--o{ datos_LoteRecopilacion : "id_fuente"
+  seguridad_UsuarioAdmin ||--o{ datos_LoteRecopilacion : "id_admin"
+  datos_LoteRecopilacion ||--o{ datos_RegistroRecopilado : "id_lote_captura"
+  seguridad_UsuarioAdmin ||--o{ reportes_ConsultaGuardada : "id_admin"
+  ml_Prediccion ||--o{ ml_RecomendacionReposicion : "id_prediccion"
+  inventario_Item ||--o{ ml_RecomendacionReposicion : "id_item"
+  inventario_Almacen ||--o{ ml_RecomendacionReposicion : "id_almacen"
+  seguridad_UsuarioAdmin ||--o{ ml_RecomendacionReposicion : "id_admin_revisor"
+  compras_Requerimiento ||--o{ ml_RecomendacionReposicion : "id_requerimiento"
+  comercial_Cliente ||--o{ seguridad_UsuarioCliente : "id_cliente"
+  seguridad_UsuarioCliente ||--o{ seguridad_TokenRecuperacionCliente : "id_usuario_cliente"
+  comercial_SolicitudCotizacion ||--o{ comercial_SolicitudDetalleAmbiental : "id_solicitud"
+  comercial_SolicitudCotizacion ||--o{ comercial_UbicacionMuestreoSolicitada : "id_solicitud"
+  comercial_CotizacionVersion ||--o{ comercial_CondicionVersionCotizacion : "id_version"
+  comercial_CotizacionDetalle ||--o{ comercial_ParametroOfertado : "id_detalle"
+  laboratorio_ParametroAnalitico ||--o{ comercial_ParametroOfertado : "id_parametro"
+  comercial_CotizacionVersion ||--o{ comercial_EntregableOfertado : "id_version"
+  comercial_CotizacionVersion ||--o{ portal_EnvioCotizacion : "id_version"
+  comercial_Cliente ||--o{ portal_EnvioCotizacion : "id_cliente"
+  seguridad_UsuarioAdmin ||--o{ portal_EnvioCotizacion : "id_admin"
+  portal_EnvioCotizacion ||--o{ portal_RespuestaClienteCotizacion : "id_envio"
+  seguridad_UsuarioCliente ||--o{ portal_RespuestaClienteCotizacion : "id_usuario_cliente"
+  comercial_SolicitudCotizacion ||--o{ portal_Mensaje : "id_solicitud"
+  seguridad_UsuarioAdmin ||--o{ portal_Mensaje : "id_admin"
+  seguridad_UsuarioCliente ||--o{ portal_Mensaje : "id_usuario_cliente"
+  laboratorio_Informe ||--o{ portal_EntregaInforme : "id_informe"
+  comercial_Cliente ||--o{ portal_EntregaInforme : "id_cliente"
+  seguridad_UsuarioAdmin ||--o{ portal_EntregaInforme : "id_admin"
+  seguridad_UsuarioCliente ||--o{ portal_EventoPortal : "id_usuario_cliente"
+  comercial_Cliente ||--o{ portal_EventoPortal : "id_cliente"
+  comercial_Cotizacion ||--o{ datos_DocumentoCotizacionHistorica : "id_cotizacion"
+  comercial_CotizacionVersion ||--o{ datos_DocumentoCotizacionHistorica : "id_version"
+  compras_Proveedor ||--o{ datos_DocumentoCotizacionHistorica : "id_proveedor"
+  seguridad_UsuarioAdmin ||--o{ datos_DocumentoCotizacionHistorica : "revisado_por_admin"
