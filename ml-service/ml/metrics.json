@@ -1,70 +1,70 @@
 {
-  "modelo_seleccionado": "GradientBoosting",
+  "modelo_seleccionado": "GradientBoosting_MAE_shrink0.85",
   "features": [
-    "anio_final",
-    "mes_final",
-    "num_version",
-    "ruc_tipo",
-    "num_parametros",
-    "num_matrices",
-    "num_muestras",
     "num_partidas",
+    "num_muestras",
+    "num_matrices",
+    "ruc_tipo",
     "len_texto",
-    "ph",
-    "dbo",
-    "dqo",
-    "conductividad",
-    "oxigeno_disuelto",
-    "solidos_totales",
-    "coliformes",
-    "arsenico",
-    "plomo",
-    "cadmio",
-    "mercurio",
-    "cromo",
-    "zinc",
-    "cobre",
-    "hierro",
-    "hidrocarburos",
-    "tph",
-    "material_part",
-    "ruido",
-    "agua_superficial",
-    "agua_subterranea",
-    "agua_residual",
-    "suelo",
-    "sedimento",
-    "aire",
-    "efluente"
+    "num_parametros"
   ],
+  "transformacion": "ninguna",
+  "shrink": 0.85,
+  "mediana": 2124.0,
+  "clip_low": 100.0,
+  "clip_high": 19269.99,
+  "train_size": 128,
+  "validacion_rolling": [
+    {
+      "anio": 2024,
+      "train_size": 16,
+      "test_size": 42,
+      "mae_linea_base": 3700.5,
+      "mae_modelo": 3161.33,
+      "hit30_linea_base": 14.3,
+      "hit30_modelo": 45.2
+    },
+    {
+      "anio": 2025,
+      "train_size": 58,
+      "test_size": 40,
+      "mae_linea_base": 6244.32,
+      "mae_modelo": 5861.47,
+      "hit30_linea_base": 25.0,
+      "hit30_modelo": 47.5
+    },
+    {
+      "anio": 2026,
+      "train_size": 98,
+      "test_size": 30,
+      "mae_linea_base": 6017.02,
+      "mae_modelo": 6391.6,
+      "hit30_linea_base": 50.0,
+      "hit30_modelo": 33.3
+    }
+  ],
+  "resumen_validacion": {
+    "mae_linea_base": 5229.5,
+    "mae_modelo": 4990.92,
+    "rmse_modelo": 20480.25,
+    "r2_modelo": -0.0244,
+    "mdape_linea_base": 54.0,
+    "mdape_modelo": 35.3,
+    "hit30_linea_base": 27.7,
+    "hit30_modelo": 42.9
+  },
   "resultados": [
     {
       "nombre": "linea_base_mediana",
-      "mae": 6017.020000000001,
-      "rmse": 24822.770741035332,
-      "r2": -0.049970553951479646,
-      "mediana": 2124.0
+      "mae": 5229.5,
+      "rmse": null,
+      "r2": null
     },
     {
-      "nombre": "RandomForest",
-      "mae": 6513.1990739714265,
-      "rmse": 24854.260462242153,
-      "r2": -0.0526361912492741
-    },
-    {
-      "nombre": "GradientBoosting",
-      "mae": 6481.994412484038,
-      "rmse": 24967.29428918618,
-      "r2": -0.06223245807140976
-    },
-    {
-      "nombre": "XGBoost",
-      "mae": 6979.554596150717,
-      "rmse": 24990.04469684351,
-      "r2": -0.06416917026774338
+      "nombre": "GradientBoosting_MAE_shrink",
+      "mae": 4990.92,
+      "rmse": 20480.25,
+      "r2": -0.0244
     }
-  ],
-  "train_size": 98,
-  "test_size": 30,
-  "transformacion": "log1p"
+  ]
 }

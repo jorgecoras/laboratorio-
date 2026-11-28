@@ -2,22 +2,25 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 import joblib
 import numpy as np
+import pandas as pd
 import os
 
 router = APIRouter(prefix="/predict", tags=["prediccion"])
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "../ml/model.joblib")
 
-# Cargar modelo al iniciar
-_modelo = None
+# Paquete cacheado; se recarga si /model/retrain reescribe el archivo
+_cache = {"mtime": None, "paquete": None}
+
 
 def get_modelo():
-    global _modelo
-    if _modelo is None:
-        if not os.path.exists(MODEL_PATH):
-            raise HTTPException(status_code=503, detail="Modelo no entrenado. Ejecuta /retrain primero.")
-        _modelo = joblib.load(MODEL_PATH)
-    return _modelo
+    if not os.path.exists(MODEL_PATH):
+        raise HTTPException(status_code=503, detail="Modelo no entrenado. Ejecuta /retrain primero.")
+    mtime = os.path.getmtime(MODEL_PATH)
+    if _cache["paquete"] is None or _cache["mtime"] != mtime:
+        _cache["paquete"] = joblib.load(MODEL_PATH)
+        _cache["mtime"] = mtime
+    return _cache["paquete"]
 
 
 class PredictRequest(BaseModel):
@@ -66,40 +69,37 @@ class PredictResponse(BaseModel):
     advertencia: str | None = None
 
 
+def _vector_features(req: "PredictRequest", features: list[str]) -> np.ndarray:
+    datos = req.model_dump()
+    valores = []
+    for nombre in features:
+        if nombre == "log_len_texto":
+            valores.append(np.log1p(req.len_texto))
+        elif nombre == "partidas_x_muestras":
+            valores.append(req.num_partidas * req.num_muestras)
+        else:
+            valores.append(datos.get(nombre, 0))
+    return pd.DataFrame([valores], columns=features)
+
+
 @router.post("/cotizacion", response_model=PredictResponse)
 def predecir_cotizacion(req: PredictRequest):
     paquete = get_modelo()
-    modelo   = paquete["modelo"]
-    usar_log = paquete.get("usar_log", False)
+    modelo = paquete["modelo"]
+    pred = modelo.predict(_vector_features(req, paquete["features"]))[0]
 
-    features = np.array([[
-        req.anio_final,
-        req.mes_final,
-        req.num_version,
-        req.ruc_tipo,
-        req.num_parametros,
-        req.num_matrices,
-        req.num_muestras,
-        req.num_partidas,
-        req.len_texto,
-        # parámetros individuales
-        req.ph, req.dbo, req.dqo, req.conductividad, req.oxigeno_disuelto,
-        req.solidos_totales, req.coliformes, req.arsenico, req.plomo, req.cadmio,
-        req.mercurio, req.cromo, req.zinc, req.cobre, req.hierro,
-        req.hidrocarburos, req.tph, req.material_part, req.ruido,
-        # matrices
-        req.agua_superficial, req.agua_subterranea, req.agua_residual,
-        req.suelo, req.sedimento, req.aire, req.efluente,
-    ]])
-
-    pred = modelo.predict(features)[0]
-    monto = float(np.expm1(pred)) if usar_log else float(pred)
-    monto = max(monto, 0)
+    if paquete.get("usar_log", False):
+        pred = np.expm1(pred)
+    if "mediana" in paquete:
+        pred = paquete.get("shrink", 1.0) * pred + (1 - paquete.get("shrink", 1.0)) * paquete["mediana"]
+    monto = float(max(pred, 0))
+    if "clip_low" in paquete:
+        monto = max(monto, float(paquete["clip_low"]))
+    if paquete.get("clip_high") is not None:
+        monto = min(monto, float(paquete["clip_high"]))
 
     advertencia = None
-    if monto < 100:
-        advertencia = "Monto estimado muy bajo, verificar features."
-    elif monto > 500000:
+    if monto >= 500000:
         advertencia = "Monto estimado muy alto, verificar features."
 
     return PredictResponse(
