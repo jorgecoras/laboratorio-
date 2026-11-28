@@ -19,7 +19,7 @@ export const sugerirDescripcion = async (texto: string): Promise<string[]> => {
       {
         role: 'system',
         content: `Eres un asistente especializado en servicios de laboratorio ambiental peruano (ROCAP S.A.C.).
-Cuando el usuario escribe una descripción parcial de lo que necesita analizar,
+Cuando el usuario escribe una descripción parcial de lo que necesita analizar, 
 sugiere 3 descripciones completas y profesionales para una solicitud de cotización.
 Cada sugerencia debe incluir: tipo de análisis, número de puntos/muestras, parámetros principales y una ubicación genérica.
 Responde SOLO con un JSON array de 3 strings. Sin explicaciones. Sin markdown.
@@ -54,9 +54,9 @@ export const mejorarDescripcion = async (texto: string): Promise<string> => {
     messages: [
       {
         role: 'system',
-        content: `Eres un asistente de laboratorio ambiental peruano.
+        content: `Eres un asistente de laboratorio ambiental peruano. 
 Reescribe la descripción del cliente de forma más técnica y completa para una solicitud de cotización.
-Mantén la información original pero agrega: parámetros técnicos específicos,
+Mantén la información original pero agrega: parámetros técnicos específicos, 
 normas de referencia si aplica, y estructura clara.
 Responde SOLO con el texto mejorado, sin explicaciones ni markdown.`,
       },
@@ -90,7 +90,7 @@ Ayudas a los clientes a:
 - Conocer los plazos y procesos del laboratorio
 - Redactar mejor sus solicitudes de cotización
 
-Responde en español, de forma concisa y profesional.
+Responde en español, de forma concisa y profesional. 
 Si no sabes algo específico de ROCAP, di que el laboratorio se pondrá en contacto.
 No inventes precios ni plazos exactos.`,
       },

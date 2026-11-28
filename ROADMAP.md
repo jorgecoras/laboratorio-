@@ -13,7 +13,20 @@ Estado actual y plan de implementación por módulo.
 - Frontend React + Vite + Tailwind en `:5173`
 - Login de admin funcional
 - Dashboard base (sin datos reales)
-- Sidebar con navegación a todos los módulos (rutas vacías)
+- Módulo Comercial implementado en código: CRUD de clientes y servicios, registro de solicitudes, creación de cotizaciones en borrador, envío y creación de versiones nuevas
+- Pantalla Comercial permite registrar alcance básico (matriz, tipo de muestra y ubicación) y cotizar un servicio con cantidad y precio unitario
+- Verificación actual: compilación TypeScript del backend y build de producción del frontend completan correctamente
+
+### Pendiente para cumplir la tesis
+
+- Validar los flujos comerciales contra una base PostgreSQL real
+- Ampliar el formulario y el modelo de datos para capturar variables técnicas y logísticas completas antes de fijar el precio
+- Incorporar componentes de costo y reglas auditables; el precio unitario actual es ingresado por el usuario y todavía no es una estimación
+- Auditar los 137 documentos inventariados: la previsualización actual marca 127 con observaciones, 113 sin fecha detectada y 2 con hash duplicado; aún no equivalen a cotizaciones elegibles
+- Depurar cotizaciones históricas ROCAP, excluir ofertas de proveedores y resolver duplicados/versiones antes de entrenar
+- Entrenar y evaluar un modelo cuyo objetivo sea el importe comercial ofertado antes del IGV, no el costo real de ejecución
+- Comparar contra una línea base histórica con separación temporal y reportar MAE y RMSE sobre casos no usados para entrenar
+- Mostrar y persistir estimación, entradas, versión del modelo y revisión humana
 
 ---
 
@@ -26,20 +39,23 @@ Estado actual y plan de implementación por módulo.
 **Tablas involucradas:**
 `comercial_Cliente`, `comercial_TipoServicio`, `comercial_Servicio`, `comercial_HistorialCostoServicio`, `comercial_SolicitudCotizacion`, `comercial_ConsultaCliente`, `comercial_Cotizacion`, `comercial_CotizacionVersion`, `comercial_CotizacionDetalle`, `comercial_RecetaServicio`, `comercial_SolicitudDetalleAmbiental`, `comercial_UbicacionMuestreoSolicitada`, `comercial_CondicionVersionCotizacion`, `comercial_ParametroOfertado`, `comercial_EntregableOfertado`, `comercial_ComponenteCostoCotizacion`
 
-**Backend a implementar:**
-- CRUD de clientes
-- CRUD de tipos de servicio y servicios
-- CRUD de solicitudes de cotización (con detalles ambientales y ubicaciones)
-- Flujo de cotización: crear → versionar → agregar detalles → enviar
+**Implementado en código:**
+- CRUD de clientes, tipos de servicio y servicios
+- Registro y consulta de solicitudes con datos ambientales y ubicaciones
+- Flujo inicial de cotización: crear borrador con versión 1, enviar y abrir una nueva versión copiando detalles
+- Consulta del listado de cotizaciones y subtotal antes del IGV en la interfaz
+
+**Pendiente:**
+- Validar persistencia e integridad transaccional con PostgreSQL
+- Ampliar solicitud/detalle para capturar número de puntos y muestras, parámetros, destinos, personal, jornadas, vehículo y responsabilidades logísticas
+- Agregar y editar componentes de costo, condiciones y entregables
 - Historial de costos por servicio
 - Recetas de servicio (qué ítems consume cada servicio)
 
-**Frontend a implementar:**
-- Listado y formulario de clientes
-- Catálogo de servicios
-- Formulario de solicitud de cotización
-- Flujo de cotización con versiones (wizard o tabs)
-- Vista de detalle de cotización con componentes de costo
+**Frontend pendiente:**
+- Vista completa del detalle de cotización, edición de partidas y revisión de versiones históricas
+- Componentes de costo y advertencias de calidad documental
+- Estimación de referencia y comparación con el precio ingresado manualmente
 
 ---
 
@@ -131,11 +147,13 @@ Estado actual y plan de implementación por módulo.
 
 **Casos de uso:**
 
-#### 6a. Predicción de costo de cotización
-- Recolectar datos históricos de órdenes completadas (tipo servicio, parámetros, cantidad muestras, costo real)
-- Entrenar modelo de regresión (ej. Random Forest o XGBoost via Python microservicio)
-- Al crear una versión de cotización, invocar el modelo y guardar predicción en `ml_Prediccion`
-- Mostrar estimado ML vs precio ingresado manualmente en `comercial_ComponenteCostoCotizacion`
+#### 6a. Estimación del importe comercial de cotización (alcance de la tesis)
+- Recolectar cotizaciones emitidas por ROCAP; la variable objetivo es el importe ofertado antes del IGV, no el costo real de ejecución ni las ofertas recibidas de proveedores
+- Validar identidad, elegibilidad, duplicados, versiones, campos faltantes y fuente de cada dato antes de entrenar
+- Usar únicamente predictores disponibles antes de fijar el precio, sin subtotales ni campos que filtren el objetivo
+- Comparar regresión candidata contra una mediana histórica segmentada por servicio, con separación temporal y reporte de MAE/RMSE en casos no vistos
+- Guardar estimación, predictores, versión del modelo y evaluación en `ml_Prediccion` y tablas relacionadas
+- Mostrar la referencia predictiva junto con el precio comercial editable y exigir revisión humana; no presentar resultados hasta ejecutar la evaluación
 
 #### 6b. Recomendación de reposición de inventario
 - Analizar histórico de consumo por ítem/almacén desde `inventario_Movimiento`
