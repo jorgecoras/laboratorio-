@@ -24,7 +24,8 @@ backend/build/
 **/npm-debug.log*
 
 # ─── Datos sensibles (nombres de clientes) ────────────────────────────────────
-ml-service/data/
+ml-service/data/*
+!ml-service/data/cotizaciones_enriquecidas.csv
 ml-service/.env
 
 # ─── Python ───────────────────────────────────────────────────────────────────
