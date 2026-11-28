@@ -155,6 +155,17 @@ CREATE TABLE "comercial_CotizacionDetalle" (
     CONSTRAINT "comercial_CotizacionDetalle_pkey" PRIMARY KEY ("id_detalle")
 );
 
+CREATE TABLE "comercial_CargoAdicionalCotizacion" (
+    "id_cargo_adicional" TEXT NOT NULL,
+    "id_version"         TEXT NOT NULL,
+    "nombre"             TEXT NOT NULL,
+    "descripcion"        TEXT,
+    "cantidad"           INTEGER NOT NULL DEFAULT 1,
+    "precio_unit"        DECIMAL(12,2) NOT NULL,
+    "creado_en"          TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "comercial_CargoAdicionalCotizacion_pkey" PRIMARY KEY ("id_cargo_adicional")
+);
+
 CREATE TABLE "comercial_RecetaServicio" (
     "id_servicio" TEXT NOT NULL,
     "id_item"     TEXT NOT NULL,
@@ -699,6 +710,7 @@ ALTER TABLE "comercial_CotizacionVersion" ADD CONSTRAINT "comercial_CotizacionVe
 ALTER TABLE "comercial_CotizacionVersion" ADD CONSTRAINT "comercial_CotizacionVersion_id_admin_editor_fkey" FOREIGN KEY ("id_admin_editor") REFERENCES "seguridad_UsuarioAdmin"("id_admin");
 ALTER TABLE "comercial_CotizacionDetalle" ADD CONSTRAINT "comercial_CotizacionDetalle_id_version_fkey" FOREIGN KEY ("id_version") REFERENCES "comercial_CotizacionVersion"("id_version");
 ALTER TABLE "comercial_CotizacionDetalle" ADD CONSTRAINT "comercial_CotizacionDetalle_id_servicio_fkey" FOREIGN KEY ("id_servicio") REFERENCES "comercial_Servicio"("id_servicio");
+ALTER TABLE "comercial_CargoAdicionalCotizacion" ADD CONSTRAINT "comercial_CargoAdicionalCotizacion_id_version_fkey" FOREIGN KEY ("id_version") REFERENCES "comercial_CotizacionVersion"("id_version");
 ALTER TABLE "comercial_RecetaServicio" ADD CONSTRAINT "comercial_RecetaServicio_id_servicio_fkey" FOREIGN KEY ("id_servicio") REFERENCES "comercial_Servicio"("id_servicio");
 ALTER TABLE "comercial_RecetaServicio" ADD CONSTRAINT "comercial_RecetaServicio_id_item_fkey" FOREIGN KEY ("id_item") REFERENCES "inventario_Item"("id_item");
 ALTER TABLE "comercial_ComponenteCostoCotizacion" ADD CONSTRAINT "comercial_ComponenteCostoCotizacion_id_detalle_fkey" FOREIGN KEY ("id_detalle") REFERENCES "comercial_CotizacionDetalle"("id_detalle");

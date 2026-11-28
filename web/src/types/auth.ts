@@ -1,14 +1,31 @@
-export interface AdminUser {
-  id_admin: string;
-  correo: string;
-  activo: boolean;
-  creado_en: string;
-}
+export type AuthUser =
+  | {
+      tipo: 'admin';
+      id_admin: string;
+      correo: string;
+      activo: boolean;
+      creado_en: string;
+    }
+  | {
+      tipo: 'cliente';
+      id_usuario_cliente: string;
+      id_cliente: string;
+      correo: string;
+      activo: boolean;
+      creado_en: string;
+      cliente: { razon_social: string; activo: boolean };
+    };
+
+export type AdminUser = Extract<AuthUser, { tipo: 'admin' }>;
+
+export type LoginUser =
+  | { tipo: 'admin'; id_admin: string; correo: string }
+  | { tipo: 'cliente'; id_usuario_cliente: string; id_cliente: string; correo: string; razon_social: string };
 
 export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
-  admin: Pick<AdminUser, 'id_admin' | 'correo'>;
+  user: LoginUser;
 }
 
 export interface LoginForm {

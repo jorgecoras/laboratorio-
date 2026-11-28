@@ -20,7 +20,7 @@ export const login = async (req: Request, res: Response, next: NextFunction): Pr
       return;
     }
 
-    const result = await authService.loginAdmin({
+    const result = await authService.login({
       correo: parsed.data.correo,
       contrasena: parsed.data.contrasena,
       ip: req.ip,
@@ -40,7 +40,7 @@ export const refresh = async (req: Request, res: Response, next: NextFunction): 
       return;
     }
 
-    const result = await authService.refreshTokenAdmin(parsed.data.refreshToken);
+    const result = await authService.refreshToken(parsed.data.refreshToken);
     sendSuccess(res, result, 'Token renovado.');
   } catch (err) {
     next(err);
@@ -49,8 +49,8 @@ export const refresh = async (req: Request, res: Response, next: NextFunction): 
 
 export const me = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const admin = await authService.getMe(req.user!.sub);
-    sendSuccess(res, admin);
+    const user = await authService.getMe(req.user!);
+    sendSuccess(res, user);
   } catch (err) {
     next(err);
   }

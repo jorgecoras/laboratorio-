@@ -4,9 +4,10 @@ import { env } from '../config/env';
 import { sendError } from '../utils/response';
 
 export interface JwtPayload {
-  sub: string;       // id_admin
+  sub: string;
   correo: string;
   tipo: 'admin' | 'cliente';
+  id_cliente?: string;
   iat?: number;
   exp?: number;
 }
@@ -46,6 +47,14 @@ export const authenticate = (req: Request, res: Response, next: NextFunction): v
 export const requireAdmin = (req: Request, res: Response, next: NextFunction): void => {
   if (!req.user || req.user.tipo !== 'admin') {
     sendError(res, 'Acceso denegado. Se requieren permisos de administrador.', 403);
+    return;
+  }
+  next();
+};
+
+export const requireClient = (req: Request, res: Response, next: NextFunction): void => {
+  if (!req.user || req.user.tipo !== 'cliente' || !req.user.id_cliente) {
+    sendError(res, 'Acceso denegado. Se requieren permisos de cliente.', 403);
     return;
   }
   next();

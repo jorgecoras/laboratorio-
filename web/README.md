@@ -30,3 +30,9 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## Estructura de páginas
+
+Las páginas funcionales están organizadas por módulo dentro de `src/pages` (por ejemplo, `comercial`, `compras`, `inventario` y `auditoria`). Los componentes de presentación compartidos —encabezado, pestañas y tarjetas de resumen— viven en `src/components/layout`; los componentes específicos de un módulo se mantienen junto a su página, como `pages/comercial/components` y `pages/auditoria/components`.
+
+Las páginas conservan la coordinación de estado, consultas y mutaciones, mientras que los elementos repetidos de navegación y resumen se reutilizan entre módulos.

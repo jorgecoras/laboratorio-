@@ -198,6 +198,7 @@ model comercial_CotizacionVersion {
   cotizacion            comercial_Cotizacion                   @relation(fields: [id_cotizacion], references: [id_cotizacion])
   admin_editor          seguridad_UsuarioAdmin                 @relation("AdminEditor", fields: [id_admin_editor], references: [id_admin])
   detalles              comercial_CotizacionDetalle[]
+  cargos_adicionales    comercial_CargoAdicionalCotizacion[]
   ordenes_servicio      operacion_OrdenServicio[]
   predicciones_ml       ml_Prediccion[]
   condiciones           comercial_CondicionVersionCotizacion[]
@@ -219,6 +220,18 @@ model comercial_CotizacionDetalle {
   componentes_costo    comercial_ComponenteCostoCotizacion[]
   analisis_programados laboratorio_AnalisisProgramado[]
   parametros_ofertados comercial_ParametroOfertado[]
+}
+
+model comercial_CargoAdicionalCotizacion {
+  id_cargo_adicional String   @id @default(uuid())
+  id_version         String
+  nombre             String
+  descripcion        String?
+  cantidad           Int      @default(1)
+  precio_unit        Decimal  @db.Decimal(12, 2)
+  creado_en          DateTime @default(now())
+
+  version comercial_CotizacionVersion @relation(fields: [id_version], references: [id_version])
 }
 
 model comercial_RecetaServicio {

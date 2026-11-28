@@ -1,10 +1,10 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { AdminUser, LoginForm } from '../types/auth';
+import type { AuthUser, LoginForm } from '../types/auth';
 import { authApi } from '../api/auth.api';
 
 interface AuthState {
-  user: AdminUser | null;
+  user: AuthUser | null;
   accessToken: string | null;
   refreshToken: string | null;
   isLoading: boolean;

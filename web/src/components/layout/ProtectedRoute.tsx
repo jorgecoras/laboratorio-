@@ -1,7 +1,16 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth.store';
 
-export const ProtectedRoute = () => {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
+type ProtectedRouteProps = {
+  role: 'admin' | 'cliente';
+};
+
+export const ProtectedRoute = ({ role }: ProtectedRouteProps) => {
+  const { isAuthenticated, user } = useAuthStore();
+  if (!isAuthenticated || !user) return <Navigate to="/login" replace />;
+  const userRole = user.tipo === 'cliente' ? 'cliente' : 'admin';
+  if (userRole !== role) {
+    return <Navigate to={userRole === 'cliente' ? '/portal-cliente' : '/dashboard'} replace />;
+  }
+  return <Outlet />;
 };

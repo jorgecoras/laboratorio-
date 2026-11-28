@@ -1,16 +1,25 @@
 import { NavLink } from 'react-router-dom';
 import { useAuthStore } from '../../store/auth.store';
 
-const navItems = [
-  { to: '/dashboard', label: 'Dashboard', icon: '📊' },
-  { to: '/comercial', label: 'Comercial', icon: '💼' },
-  { to: '/inventario', label: 'Inventario', icon: '📦' },
-  { to: '/compras', label: 'Compras', icon: '🛒' },
-  { to: '/laboratorio', label: 'Laboratorio', icon: '🔬' },
-  { to: '/operacion', label: 'Operaciones', icon: '⚙️' },
-  { to: '/ml', label: 'Machine Learning', icon: '🤖' },
-  { to: '/reportes', label: 'Reportes', icon: '📈' },
-  { to: '/portal', label: 'Portal', icon: '🌐' },
+// Módulos activos — tienen rutas funcionales
+const activeItems = [
+  { to: '/dashboard',   label: 'Dashboard',       icon: '📊' },
+  { to: '/comercial',   label: 'Comercial',        icon: '💼' },
+  { to: '/pdf',         label: 'Diseño PDF',       icon: '📋' },
+  { to: '/datos',       label: 'Datos / PDFs',     icon: '🗂️' },
+  { to: '/ml',          label: 'Machine Learning', icon: '🤖' },
+  { to: '/portal',      label: 'Portal',           icon: '🌐' },
+  { to: '/solicitudes', label: 'Solicitudes',      icon: '📨' },
+  { to: '/laboratorio', label: 'Laboratorio',      icon: '🔬' },
+];
+
+// Módulos en construcción — aparecen solo en el dashboard como accesos rápidos
+export const comingSoonItems = [
+  { label: 'Inventario',   icon: '📦' },
+  { label: 'Compras',      icon: '🛒' },
+  { label: 'Operaciones',  icon: '⚙️' },
+  { label: 'Reportes',     icon: '📈' },
+  { label: 'Auditoría',    icon: '🛡️' },
 ];
 
 export const Sidebar = () => {
@@ -24,24 +33,47 @@ export const Sidebar = () => {
         <span className="font-bold text-lg tracking-tight">LaboratórioSys</span>
       </div>
 
-      {/* Navegación */}
-      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                isActive
-                  ? 'bg-blue-600 text-white'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-              }`
-            }
-          >
-            <span>{item.icon}</span>
-            {item.label}
-          </NavLink>
-        ))}
+      {/* Navegación activa */}
+      <nav className="flex-1 px-3 py-4 overflow-y-auto">
+        <div className="space-y-1">
+          {activeItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  isActive
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                }`
+              }
+            >
+              <span>{item.icon}</span>
+              {item.label}
+            </NavLink>
+          ))}
+        </div>
+
+        {/* Próximamente */}
+        <div className="mt-6 pt-4 border-t border-slate-700/60">
+          <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Próximamente
+          </p>
+          <div className="space-y-1">
+            {comingSoonItems.map((item) => (
+              <div
+                key={item.label}
+                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-600 cursor-not-allowed select-none"
+              >
+                <span className="opacity-40">{item.icon}</span>
+                <span className="opacity-40">{item.label}</span>
+                <span className="ml-auto text-[10px] bg-slate-700/50 text-slate-500 rounded px-1.5 py-0.5">
+                  Soon
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
       </nav>
 
       {/* Usuario */}

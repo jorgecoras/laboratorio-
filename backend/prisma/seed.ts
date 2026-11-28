@@ -32,10 +32,10 @@ async function main() {
     },
   });
 
-  console.log(`✅ Admin creado: ${admin.correo}`);
+  console.log(`✅ Admin: ${admin.correo}`);
 
   // Tipos de servicio
-  const tiposServicio = await Promise.all([
+  await Promise.all([
     prisma.comercial_TipoServicio.upsert({
       where: { nombre: 'Análisis de Agua' },
       update: {},
@@ -53,10 +53,10 @@ async function main() {
     }),
   ]);
 
-  console.log(`✅ ${tiposServicio.length} tipos de servicio creados`);
+  console.log('✅ Tipos de servicio');
 
   // Parámetros analíticos base
-  const parametros = await Promise.all([
+  await Promise.all([
     prisma.laboratorio_ParametroAnalitico.upsert({
       where: { codigo: 'PH-001' },
       update: {},
@@ -74,7 +74,7 @@ async function main() {
     }),
   ]);
 
-  console.log(`✅ ${parametros.length} parámetros analíticos creados`);
+  console.log('✅ Parámetros analíticos');
 
   // Almacén principal
   await prisma.inventario_Almacen.upsert({
@@ -87,8 +87,8 @@ async function main() {
     },
   });
 
-  console.log('✅ Almacén principal creado');
-  console.log('🎉 Seed completado exitosamente');
+  console.log('✅ Almacén principal');
+  console.log('🎉 Seed completado');
 }
 
 main()

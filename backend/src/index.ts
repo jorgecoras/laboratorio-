@@ -10,16 +10,27 @@ import { errorHandler, notFound } from './middlewares/errorHandler';
 
 // Rutas
 import authRoutes from './modules/auth/auth.routes';
+import mlRoutes from './modules/ml/ml.routes';
+import comercialRoutes from './modules/comercial/comercial.routes';
+import inventarioRoutes from './modules/inventario/inventario.routes';
+import comprasRoutes from './modules/compras/compras.routes';
+import laboratorioRoutes from './modules/laboratorio/laboratorio.routes';
+import operacionRoutes from './modules/operacion/operacion.routes';
+import portalRoutes from './modules/portal/portal.routes';
+import auditoriaRoutes from './modules/auditoria/auditoria.routes';
+import reportesRoutes from './modules/reportes/reportes.routes';
+import datosRoutes from './modules/datos/datos.routes';
+import iaRoutes from './modules/ia/ia.routes';
 
 const app = express();
+
 // ── Seguridad ────────────────────────────────────────────────────────────────
 app.use(helmet());
 app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 
-// Rate limiting global
 app.use(
   rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutos
+    windowMs: 15 * 60 * 1000,
     max: 200,
     standardHeaders: true,
     legacyHeaders: false,
@@ -27,12 +38,11 @@ app.use(
   })
 );
 
-// Rate limiting estricto para auth
 app.use(
   '/api/auth',
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 20,
+    max: env.NODE_ENV === 'production' ? 20 : 500,
     message: { success: false, message: 'Demasiados intentos de autenticación.' },
   })
 );
@@ -51,6 +61,17 @@ app.get('/health', (_req, res) => {
 
 // ── Rutas API ─────────────────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);
+app.use('/api/ml', mlRoutes);
+app.use('/api/comercial', comercialRoutes);
+app.use('/api/inventario', inventarioRoutes);
+app.use('/api/compras', comprasRoutes);
+app.use('/api/laboratorio', laboratorioRoutes);
+app.use('/api/operacion', operacionRoutes);
+app.use('/api/portal', portalRoutes);
+app.use('/api/auditoria', auditoriaRoutes);
+app.use('/api/reportes', reportesRoutes);
+app.use('/api/datos', datosRoutes);
+app.use('/api/ia', iaRoutes);
 
 // ── Manejo de errores ─────────────────────────────────────────────────────────
 app.use(notFound);
@@ -60,7 +81,6 @@ app.use(errorHandler);
 app.listen(env.PORT, async () => {
   logger.info(`🚀 Servidor corriendo en http://localhost:${env.PORT} [${env.NODE_ENV}]`);
 
-  // Seed automático solo si se activa explícitamente (ej: primer deploy en Railway)
   if (process.env.SEED_ON_START === 'true') {
     try {
       logger.info('🌱 Ejecutando seed automático...');
