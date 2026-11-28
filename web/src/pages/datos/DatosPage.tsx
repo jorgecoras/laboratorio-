@@ -216,7 +216,7 @@ export const DatosPage = () => {
         { label: 'Lotes cargados', value: resumen?.lotes ?? 0 },
       ]} />
 
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {tab === 'historial' && <HistorialPDFs />}
       {tab === 'registros' && <RegistrosML />}

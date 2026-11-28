@@ -148,7 +148,7 @@ export const LaboratorioPage = () => {
     <div className="p-8 space-y-8">
       <ModulePageHeader title="Laboratorio" accentClassName="text-cyan-600" />
       <ModuleSummaryCards items={cards} />
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {tab === 'parametros' && (
         <div className="space-y-4">

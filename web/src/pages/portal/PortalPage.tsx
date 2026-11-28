@@ -19,7 +19,7 @@ export const PortalPage = () => {
   const queryClient = useQueryClient();
   const [tab, setTab] = useState<PortalTab>('cotizaciones');
   const [cotizacionForm, setCotizacionForm] = useState({ id_version: '', id_cliente: '', id_admin: '', estado: 'enviada' });
-  const [respuestaForm, setRespuestaForm] = useState({ id_envio: '', id_usuario_cliente: '', decision: 'aprobada', comentario: '' });
+  const [respuestaForm, setRespuestaForm] = useState<{ id_envio: string; id_usuario_cliente: string; decision: 'aprobada' | 'rechazada'; comentario: string }>({ id_envio: '', id_usuario_cliente: '', decision: 'aprobada', comentario: '' });
   const [mensajeForm, setMensajeForm] = useState({ id_solicitud: '', id_admin: '', id_usuario_cliente: '', contenido: '' });
   const [entregaForm, setEntregaForm] = useState({ id_informe: '', id_cliente: '', id_admin: '' });
 

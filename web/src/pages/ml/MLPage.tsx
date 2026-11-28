@@ -40,7 +40,7 @@ export const MLPage = () => {
         { label: 'Predicciones', value: predicciones.length },
         { label: 'Recomendaciones', value: recomendaciones.length },
       ]} />
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {tab === 'datasets' && (
         <div className="space-y-4">

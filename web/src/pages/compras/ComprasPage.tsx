@@ -9,11 +9,14 @@ import { ModuleTabs } from '../../components/layout/ModuleTabs';
 import type {
   OrdenCompra,
   OrdenCompraFormValues,
+  OrdenCompraInput,
   Proveedor,
   ProveedorFormValues,
   RecepcionFormValues,
+  RecepcionInput,
   Requerimiento,
   RequerimientoFormValues,
+  RequerimientoInput,
 } from '../../types/compras';
 
 const emptyProveedorForm = (): ProveedorFormValues => ({
@@ -55,6 +58,7 @@ const tabs = [
 export const ComprasPage = () => {
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
+  const adminId = user?.tipo === 'admin' ? user.id_admin : '';
   const [tab, setTab] = useState<'proveedores' | 'requerimientos' | 'ordenes' | 'recepciones'>('proveedores');
   const [editingProveedorId, setEditingProveedorId] = useState<string | null>(null);
   const [editingRequerimientoId, setEditingRequerimientoId] = useState<string | null>(null);
@@ -84,12 +88,12 @@ export const ComprasPage = () => {
     queryFn: comprasApi.getRecepciones,
   });
 
-  const { data: items = [], isLoading: loadingItems } = useQuery({
+  const { data: items = [] } = useQuery({
     queryKey: ['inventario-items'],
     queryFn: inventarioApi.getItems,
   });
 
-  const { data: almacenes = [], isLoading: loadingAlmacenes } = useQuery({
+  const { data: almacenes = [] } = useQuery({
     queryKey: ['inventario-almacenes'],
     queryFn: inventarioApi.getAlmacenes,
   });
@@ -110,7 +114,7 @@ export const ComprasPage = () => {
   });
 
   const requerimientoMutation = useMutation({
-    mutationFn: ({ id, payload }: { id?: string; payload: Partial<Requerimiento> }) =>
+    mutationFn: ({ id, payload }: { id?: string; payload: RequerimientoInput }) =>
       id ? comprasApi.updateRequerimiento(id, payload) : comprasApi.createRequerimiento(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['compras-requerimientos'] });
@@ -120,7 +124,7 @@ export const ComprasPage = () => {
   });
 
   const ordenCompraMutation = useMutation({
-    mutationFn: ({ id, payload }: { id?: string; payload: Partial<OrdenCompra> }) =>
+    mutationFn: ({ id, payload }: { id?: string; payload: OrdenCompraInput }) =>
       id ? comprasApi.updateOrdenCompra(id, payload) : comprasApi.createOrdenCompra(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['compras-ordenes-compra'] });
@@ -130,7 +134,7 @@ export const ComprasPage = () => {
   });
 
   const recepcionMutation = useMutation({
-    mutationFn: (payload: Partial<RecepcionFormValues>) => comprasApi.createRecepcion(payload as never),
+    mutationFn: (payload: RecepcionInput) => comprasApi.createRecepcion(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['compras-recepciones'] });
       setRecepcionForm(emptyRecepcionForm());
@@ -169,7 +173,7 @@ export const ComprasPage = () => {
     event.preventDefault();
     const payload = {
       codigo: requerimientoForm.codigo,
-      id_admin_solicitante: user?.id_admin || requerimientoForm.id_admin_solicitante,
+      id_admin_solicitante: adminId || requerimientoForm.id_admin_solicitante,
       descripcion: requerimientoForm.descripcion || undefined,
       detalles: requerimientoForm.detalles
         .filter((detalle) => detalle.id_item)
@@ -285,7 +289,7 @@ export const ComprasPage = () => {
   return (
     <div className="p-8 space-y-8">
       <ModulePageHeader title="Compras" accentClassName="text-amber-600" />
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {tab === 'proveedores' && (
         <div className="space-y-4">
@@ -430,7 +434,7 @@ export const ComprasPage = () => {
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-1">Solicitante</label>
                 <input
-                  value={user?.id_admin ?? requerimientoForm.id_admin_solicitante}
+                  value={adminId || requerimientoForm.id_admin_solicitante}
                   className={`${inputClass} bg-slate-100`}
                   readOnly
                 />

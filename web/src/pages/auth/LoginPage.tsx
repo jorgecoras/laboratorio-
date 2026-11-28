@@ -34,7 +34,7 @@ export const LoginPage = () => {
 
   const onSubmit = async (data: LoginForm) => {
     useAuthStore.setState({ error: null });
-    await login(data);
+    await login(data as unknown as Parameters<typeof login>[0]);
   };
 
   return (

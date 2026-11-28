@@ -1,5 +1,5 @@
 import {
-  Document, Page, Text, View, StyleSheet, Image, Svg, Circle, Rect, Path, G,
+  Document, Page, Text, View, StyleSheet, Svg, Circle, Rect, Path,
 } from '@react-pdf/renderer';
 import type { Cotizacion } from '../../types/comercial';
 

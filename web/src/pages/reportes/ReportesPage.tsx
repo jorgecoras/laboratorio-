@@ -55,7 +55,7 @@ export const ReportesPage = () => {
         { label: 'Indicadores', value: indicadores.length },
         { label: 'Consultas', value: consultas.length },
       ]} />
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {tab === 'reportes' && (
         <div className="space-y-4">

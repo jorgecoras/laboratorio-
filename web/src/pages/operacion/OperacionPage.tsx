@@ -56,7 +56,7 @@ export const OperacionPage = () => {
         { label: 'Costos reales', value: costos.length },
         { label: 'Estado', value: 'Operativo', valueClassName: 'text-emerald-600' },
       ]} />
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {tab === 'ordenes' && (
         <div className="space-y-4">

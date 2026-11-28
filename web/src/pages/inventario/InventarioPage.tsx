@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { inventarioApi } from '../../api/inventario.api';
-import { useAuthStore } from '../../store/auth.store';
 import { ConfirmAction, IconButton, ModalForm } from '../../components/ui/ModalForm';
 import { ModulePageHeader } from '../../components/layout/ModulePageHeader';
 import { ModuleTabs } from '../../components/layout/ModuleTabs';
@@ -52,7 +51,6 @@ const tabs = [
 
 export const InventarioPage = () => {
   const queryClient = useQueryClient();
-  const user = useAuthStore((s) => s.user);
   const [tab, setTab] = useState<'almacenes' | 'items' | 'movimientos'>('almacenes');
   const [editingAlmacenId, setEditingAlmacenId] = useState<string | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
@@ -206,7 +204,7 @@ export const InventarioPage = () => {
   return (
     <div className="p-8 space-y-8">
       <ModulePageHeader title="Inventario" accentClassName="text-emerald-600" />
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {tab === 'almacenes' && (
         <div className="space-y-4">

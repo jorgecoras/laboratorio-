@@ -1,9 +1,12 @@
 import apiClient from './client';
 import type {
   OrdenCompra,
+  OrdenCompraInput,
   Proveedor,
   Recepcion,
+  RecepcionInput,
   Requerimiento,
+  RequerimientoInput,
 } from '../types/compras';
 
 interface ApiResponse<T> {
@@ -38,12 +41,12 @@ export const comprasApi = {
     return data.data;
   },
 
-  createRequerimiento: async (payload: Partial<Requerimiento>): Promise<Requerimiento> => {
+  createRequerimiento: async (payload: RequerimientoInput): Promise<Requerimiento> => {
     const { data } = await apiClient.post<ApiResponse<Requerimiento>>('/compras/requerimientos', payload);
     return data.data;
   },
 
-  updateRequerimiento: async (id: string, payload: Partial<Requerimiento>): Promise<Requerimiento> => {
+  updateRequerimiento: async (id: string, payload: RequerimientoInput): Promise<Requerimiento> => {
     const { data } = await apiClient.put<ApiResponse<Requerimiento>>(`/compras/requerimientos/${id}`, payload);
     return data.data;
   },
@@ -58,12 +61,12 @@ export const comprasApi = {
     return data.data;
   },
 
-  createOrdenCompra: async (payload: Partial<OrdenCompra>): Promise<OrdenCompra> => {
+  createOrdenCompra: async (payload: OrdenCompraInput): Promise<OrdenCompra> => {
     const { data } = await apiClient.post<ApiResponse<OrdenCompra>>('/compras/ordenes-compra', payload);
     return data.data;
   },
 
-  updateOrdenCompra: async (id: string, payload: Partial<OrdenCompra>): Promise<OrdenCompra> => {
+  updateOrdenCompra: async (id: string, payload: OrdenCompraInput): Promise<OrdenCompra> => {
     const { data } = await apiClient.put<ApiResponse<OrdenCompra>>(`/compras/ordenes-compra/${id}`, payload);
     return data.data;
   },
@@ -78,7 +81,7 @@ export const comprasApi = {
     return data.data;
   },
 
-  createRecepcion: async (payload: Partial<Recepcion>): Promise<Recepcion> => {
+  createRecepcion: async (payload: RecepcionInput): Promise<Recepcion> => {
     const { data } = await apiClient.post<ApiResponse<Recepcion>>('/compras/recepciones', payload);
     return data.data;
   },

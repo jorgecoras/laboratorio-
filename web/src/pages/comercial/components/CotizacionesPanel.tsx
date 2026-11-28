@@ -18,17 +18,13 @@ export const CotizacionesPanel = () => {
   const [matriz, setMatriz] = useState('');
   const [tipoMuestra, setTipoMuestra] = useState('');
   const [ubicacion, setUbicacion] = useState('');
-  const [idSolicitud, setIdSolicitud] = useState('');
-  const [idServicio, setIdServicio] = useState('');
-  const [cantidad, setCantidad] = useState(1);
-  const [precioUnitario, setPrecioUnitario] = useState('');
   const [cotizacionModal, setCotizacionModal] = useState<Cotizacion | null>(null);
 
   const { data: clientes = [], error: clientesError } = useQuery({
     queryKey: ['comercial-clientes'],
     queryFn: comercialApi.getClientes,
   });
-  const { data: servicios = [], error: serviciosError } = useQuery({
+  const { error: serviciosError } = useQuery({
     queryKey: ['comercial-servicios'],
     queryFn: comercialApi.getServicios,
   });
@@ -42,28 +38,14 @@ export const CotizacionesPanel = () => {
   });
 
   const clienteOptions = useMemo(() => clientes.filter((c) => c.activo), [clientes]);
-  const servicioOptions = useMemo(() => servicios.filter((s) => s.activo), [servicios]);
-  const selectedRequest = solicitudes.find((s) => s.id_solicitud === idSolicitud);
   const queryErrors = [clientesError, serviciosError, solicitudesError, cotizacionesError]
     .filter((e): e is Error => e instanceof Error);
 
   const solicitudMutation = useMutation({
     mutationFn: (payload: SolicitudCreateInput) => comercialApi.createSolicitud(payload),
-    onSuccess: async (solicitud) => {
-      await queryClient.invalidateQueries({ queryKey: ['comercial-solicitudes'] });
-      setIdSolicitud(solicitud.id_solicitud);
-      setDescripcion(''); setMatriz(''); setTipoMuestra(''); setUbicacion('');
-    },
-  });
-
-  const cotizacionMutation = useMutation({
-    mutationFn: comercialApi.createCotizacion,
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['comercial-cotizaciones'] }),
-        queryClient.invalidateQueries({ queryKey: ['comercial-solicitudes'] }),
-      ]);
-      setPrecioUnitario(''); setCantidad(1);
+      await queryClient.invalidateQueries({ queryKey: ['comercial-solicitudes'] });
+      setDescripcion(''); setMatriz(''); setTipoMuestra(''); setUbicacion('');
     },
   });
 
@@ -94,16 +76,6 @@ export const CotizacionesPanel = () => {
       id_cliente: idCliente, descripcion,
       detalles_ambientales: [{ matriz_ambiental: matriz, tipo_muestra: tipoMuestra }],
       ubicaciones_muestreo: ubicacion ? [{ nombre: ubicacion }] : [],
-    });
-  };
-
-  const createQuote = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!selectedRequest || !idServicio) return;
-    cotizacionMutation.mutate({
-      id_cliente: selectedRequest.id_cliente,
-      id_solicitud: selectedRequest.id_solicitud,
-      detalles: [{ id_servicio: idServicio, cantidad, precio_unit: Number(precioUnitario) }],
     });
   };
 

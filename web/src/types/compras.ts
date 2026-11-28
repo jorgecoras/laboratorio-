@@ -98,6 +98,28 @@ export interface OrdenCompraFormValues {
   }>;
 }
 
+export interface RequerimientoInput {
+  codigo: string;
+  id_admin_solicitante: string;
+  descripcion?: string;
+  detalles: Array<{ id_item: string; cantidad_solicitada: number; unidad?: string }>;
+}
+
+export interface OrdenCompraInput {
+  codigo: string;
+  id_proveedor: string;
+  id_requerimiento?: string;
+  fecha_entrega_est?: string;
+  detalles: Array<{ id_item: string; cantidad: number; precio_unit?: number }>;
+}
+
+export interface RecepcionInput {
+  id_orden_compra: string;
+  id_almacen: string;
+  observaciones?: string;
+  detalles: Array<{ id_orden_compra_detalle: string; cantidad_recibida: number }>;
+}
+
 export interface RecepcionFormValues {
   id_orden_compra: string;
   id_almacen: string;

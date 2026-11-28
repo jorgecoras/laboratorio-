@@ -164,7 +164,7 @@ export const ComercialPage = () => {
   return (
     <div className="p-8 space-y-8">
       <ModulePageHeader title="Comercial" accentClassName="text-blue-600" />
-      <ModuleTabs tabs={tabs} activeTab={tab} onChange={setTab} />
+      <ModuleTabs<typeof tab> tabs={tabs} activeTab={tab} onChange={setTab} />
 
       {/* Modal crear usuario portal */}
       {usuarioModal && (
