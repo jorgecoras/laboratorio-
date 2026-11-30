@@ -26,9 +26,16 @@ const C = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-// Tamaño nativo de la hoja histórica de portada
+// La hoja histórica mide 776.52x1200 pt; para que la portada tenga el mismo
+// tamaño que las demás páginas se escala para encajar en A4 (con márgenes
+// laterales blancos, sin deformar la imagen).
 const COVER_W = 776.52;
 const COVER_H = 1200;
+const A4_W = 595.28;
+const A4_H = 841.89;
+const COVER_SCALE = (A4_H - 1) / COVER_H;
+const COVER_LEFT = (A4_W - COVER_W * COVER_SCALE) / 2;
+const ck = (v: number) => v * COVER_SCALE;
 
 const pen = (v: number) =>
   v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -38,33 +45,39 @@ const fechaStr = (iso: string) =>
 
 // ─── Estilos ──────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  // ── PORTADA (hoja histórica real) ──
-  portadaFondo: { position: 'absolute', top: 0, left: 0, width: COVER_W, height: COVER_H },
+  // ── PORTADA (hoja histórica real, escalada a A4) ──
+  portadaHoja: {
+    position: 'absolute', left: 0, top: 0, width: A4_W, height: A4_H,
+  },
+  portadaFondo: {
+    position: 'absolute', top: 0, left: COVER_LEFT,
+    width: COVER_W * COVER_SCALE, height: A4_H - 1,
+  },
   cotNumero: {
-    position: 'absolute', left: 20, top: 119, width: 336,
-    fontFamily: 'Helvetica-Bold', color: '#E0E0DA', lineHeight: 1.2, letterSpacing: 2,
+    position: 'absolute', left: COVER_LEFT + ck(20), top: ck(119), width: ck(336),
+    fontFamily: 'Helvetica-Bold', color: '#E0E0DA', lineHeight: 1.2, letterSpacing: ck(2),
   },
   clienteBloque: {
-    position: 'absolute', left: 433.5, top: 599.5, width: 310,
+    position: 'absolute', left: COVER_LEFT + ck(433.5), top: ck(599.5), width: ck(310),
   },
   prepLabel: {
-    fontSize: 25, fontFamily: 'Helvetica-Bold', color: '#C00000', lineHeight: 1.2,
+    fontSize: ck(25), fontFamily: 'Helvetica-Bold', color: '#C00000', lineHeight: 1.2,
   },
   clienteNombre: {
-    fontSize: 22.5, fontFamily: 'Helvetica-Bold', color: '#000000', lineHeight: 1.18, marginTop: 33,
+    fontSize: ck(22.5), fontFamily: 'Helvetica-Bold', color: '#000000', lineHeight: 1.18, marginTop: ck(33),
   },
   rucLabel: {
-    fontSize: 26, fontFamily: 'Helvetica-Bold', color: '#C00000', lineHeight: 1.02,
+    fontSize: ck(26), fontFamily: 'Helvetica-Bold', color: '#C00000', lineHeight: 1.02,
   },
   rucValor: {
-    fontSize: 24, fontFamily: 'Helvetica-Bold', color: '#000000', lineHeight: 1.11,
+    fontSize: ck(24), fontFamily: 'Helvetica-Bold', color: '#000000', lineHeight: 1.11,
   },
   fechaPortada: {
-    position: 'absolute', left: 206, top: 1035, width: 175, height: 42,
+    position: 'absolute', left: COVER_LEFT + ck(206), top: ck(1035), width: ck(175), height: ck(42),
   },
   fechaTexto: {
-    position: 'absolute', fontFamily: 'Helvetica-Bold', fontSize: 29,
-    color: '#59AFC6', letterSpacing: 0.5,
+    position: 'absolute', fontFamily: 'Helvetica-Bold', fontSize: ck(29),
+    color: '#59AFC6', letterSpacing: ck(0.5),
   },
 
   // ── PÁGINA CUERPO ──
@@ -129,28 +142,30 @@ const Portada = ({ cotizacion }: { cotizacion: Cotizacion }) => {
   const tamNumero = Math.min(43, Math.floor(330 / (0.58 * Math.max(numero.length, 8))));
   const fecha = fechaStr(cotizacion.creado_en);
   return (
-    <Page size={[COVER_W, COVER_H]} style={{ backgroundColor: C.blanco }}>
-      <Image src="/pdf/portada-rocap.jpg" style={s.portadaFondo} />
+    <Page size="A4" style={{ backgroundColor: C.blanco }}>
+      <View style={s.portadaHoja}>
+        <Image src="/pdf/portada-rocap.jpg" style={s.portadaFondo} />
 
-      <Text style={[s.cotNumero, { fontSize: tamNumero }]}>{numero}</Text>
+        <Text style={[s.cotNumero, { fontSize: ck(tamNumero) }]}>{numero}</Text>
 
-      <View style={s.clienteBloque}>
-        <Text style={s.prepLabel}>PREPARADO PARA:</Text>
-        <Text style={s.clienteNombre}>{cotizacion.cliente.razon_social.toUpperCase()}</Text>
-        {cotizacion.cliente.ruc ? (
-          <>
-            <Text style={s.rucLabel}>RUC:</Text>
-            <Text style={s.rucValor}>{cotizacion.cliente.ruc}</Text>
-          </>
-        ) : null}
-      </View>
+        <View style={s.clienteBloque}>
+          <Text style={s.prepLabel}>PREPARADO PARA:</Text>
+          <Text style={s.clienteNombre}>{cotizacion.cliente.razon_social.toUpperCase()}</Text>
+          {cotizacion.cliente.ruc ? (
+            <>
+              <Text style={s.rucLabel}>RUC:</Text>
+              <Text style={s.rucValor}>{cotizacion.cliente.ruc}</Text>
+            </>
+          ) : null}
+        </View>
 
-      {/* Fecha con contorno, como en la hoja original */}
-      <View style={s.fechaPortada}>
-        {OUTLINE_OFFSETS.map(([dx, dy]) => (
-          <Text key={`${dx}-${dy}`} style={[s.fechaTexto, { left: dx, top: dy }]}>{fecha}</Text>
-        ))}
-        <Text style={[s.fechaTexto, { left: 0, top: 0, color: C.blanco }]}>{fecha}</Text>
+        {/* Fecha con contorno, como en la hoja original */}
+        <View style={s.fechaPortada}>
+          {OUTLINE_OFFSETS.map(([dx, dy]) => (
+            <Text key={`${dx}-${dy}`} style={[s.fechaTexto, { left: ck(dx), top: ck(dy) }]}>{fecha}</Text>
+          ))}
+          <Text style={[s.fechaTexto, { left: 0, top: 0, color: C.blanco }]}>{fecha}</Text>
+        </View>
       </View>
     </Page>
   );
