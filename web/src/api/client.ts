@@ -19,6 +19,16 @@ apiClient.interceptors.request.use((config) => {
 });
 
 // Refresca el token si expira (401)
+const clearSession = () => {
+  localStorage.removeItem('accessToken');
+  localStorage.removeItem('refreshToken');
+  // Sin esto, zustand rehidrata isAuthenticated=true y la app vuelve a redirigir en bucle
+  localStorage.removeItem('auth-storage');
+  if (window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
+};
+
 apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -38,12 +48,10 @@ apiClient.interceptors.response.use(
           }
           return apiClient(original);
         } catch {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          window.location.href = '/login';
+          clearSession();
         }
       } else {
-        window.location.href = '/login';
+        clearSession();
       }
     }
 
