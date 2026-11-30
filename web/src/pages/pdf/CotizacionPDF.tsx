@@ -1,7 +1,10 @@
 import {
-  Document, Page, Text, View, StyleSheet, Svg, Circle, Rect, Path,
+  Document, Page, Text, View, StyleSheet, Image, Font,
 } from '@react-pdf/renderer';
 import type { Cotizacion } from '../../types/comercial';
+
+// Sin guiones automáticos: los nombres de cliente se parten solo por espacios
+Font.registerHyphenationCallback((word) => [word]);
 
 // ─── Colores ROCAP ────────────────────────────────────────────────────────────
 const C = {
@@ -23,6 +26,10 @@ const C = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+// Tamaño nativo de la hoja histórica de portada
+const COVER_W = 776.52;
+const COVER_H = 1200;
+
 const pen = (v: number) =>
   v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -31,78 +38,34 @@ const fechaStr = (iso: string) =>
 
 // ─── Estilos ──────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  portada: { backgroundColor: C.blanco, fontSize: 10 },
-
-  // Bloque superior izquierdo naranja
-  bandaCOT: {
-    position: 'absolute',
-    top: 0, left: 0,
-    width: 185, height: 90,
-    backgroundColor: C.naranja,
-    paddingLeft: 10, paddingTop: 10,
-    zIndex: 10,
+  // ── PORTADA (hoja histórica real) ──
+  portadaFondo: { position: 'absolute', top: 0, left: 0, width: COVER_W, height: COVER_H },
+  cotNumero: {
+    position: 'absolute', left: 20, top: 119, width: 336,
+    fontFamily: 'Helvetica-Bold', color: '#E0E0DA', lineHeight: 1.2, letterSpacing: 2,
   },
-  cotTitulo: { fontSize: 26, fontFamily: 'Helvetica-Bold', color: C.blanco, letterSpacing: 0.5 },
-  cotNumero: { fontSize: 13, fontFamily: 'Helvetica-Bold', color: C.blanco, marginTop: 2 },
-
-  // Área de fondo azul con foto simulada
-  fondoPortada: {
-    width: '100%',
-    height: 782,
-    backgroundColor: C.azulMedio,
-    position: 'relative',
-  },
-
-  // Bloque logo superior derecho
-  logoBloque: {
-    position: 'absolute',
-    top: 15, right: 15,
-    width: 170,
-    alignItems: 'center',
-  },
-  logoEmpresa: {
-    fontSize: 14, fontFamily: 'Helvetica-Bold',
-    color: C.naranja, textAlign: 'center',
-  },
-  logoSub: {
-    fontSize: 7.5, color: C.blanco, textAlign: 'center', marginTop: 1,
-  },
-
-  // Bloque cliente inferior derecho
   clienteBloque: {
-    position: 'absolute',
-    bottom: 180, right: 15,
-    width: 185,
-    backgroundColor: C.blanco,
-    padding: 10,
-    borderRadius: 2,
+    position: 'absolute', left: 433.5, top: 599.5, width: 310,
   },
   prepLabel: {
-    fontSize: 9, fontFamily: 'Helvetica-Bold',
-    color: C.naranja, marginBottom: 4,
+    fontSize: 25, fontFamily: 'Helvetica-Bold', color: '#C00000', lineHeight: 1.2,
   },
   clienteNombre: {
-    fontSize: 10, fontFamily: 'Helvetica-Bold',
-    color: C.negro, marginBottom: 4,
+    fontSize: 22.5, fontFamily: 'Helvetica-Bold', color: '#000000', lineHeight: 1.18, marginTop: 33,
   },
   rucLabel: {
-    fontSize: 9, fontFamily: 'Helvetica-Bold', color: C.rojo,
+    fontSize: 26, fontFamily: 'Helvetica-Bold', color: '#C00000', lineHeight: 1.02,
   },
   rucValor: {
-    fontSize: 10, fontFamily: 'Helvetica-Bold', color: C.negro, marginBottom: 4,
+    fontSize: 24, fontFamily: 'Helvetica-Bold', color: '#000000', lineHeight: 1.11,
   },
-  clienteEmail: { fontSize: 8, color: C.grisTxt },
-
-  // Fecha
   fechaPortada: {
-    position: 'absolute',
-    bottom: 130, left: 15,
-    fontSize: 11, fontFamily: 'Helvetica-Bold', color: C.naranjaClaro,
+    position: 'absolute', left: 206, top: 1035, width: 175, height: 42,
   },
-
-  // Banda inferior naranja — al pie de página
-  bandaInf:      { position: 'absolute', bottom: 14, left: 0, right: 0, height: 14, backgroundColor: C.naranja },
-  bandaInfClaro: { position: 'absolute', bottom: 0,  left: 0, right: 0, height: 14, backgroundColor: C.naranjaFondo },
+  fechaTexto: {
+    position: 'absolute', fontFamily: 'Helvetica-Bold', fontSize: 29,
+    color: '#59AFC6', letterSpacing: 0.5,
+  },
 
   // ── PÁGINA CUERPO ──
   pagina: {
@@ -149,104 +112,49 @@ const s = StyleSheet.create({
   footerTxt: { fontSize: 7, color: C.grisTxt },
 });
 
-// ─── COMPONENTE PORTADA SVG ───────────────────────────────────────────────────
-// Replica la portada: fondo azul, foto circular izquierda, círculo naranja, edificios
+// ─── PORTADA ──────────────────────────────────────────────────────────────────
+// Hoja histórica real (web/public/pdf/portada-rocap.jpg) con los datos variables
+// dibujados encima en las mismas posiciones del original.
 
-const PortadaSVG = ({ cliente, ruc, correo, codigo, fecha }: {
-  cliente: string; ruc?: string | null; correo?: string | null; codigo: string; fecha: string;
-}) => (
-  <View style={s.portada}>
-    {/* ── Fondo azul principal ── */}
-    <View style={s.fondoPortada}>
+// "COT-0008-2026-RO" → "N°008-2026-RO" (formato de las hojas históricas)
+const numeroPortada = (codigo: string): string => {
+  const m = /^COT-0*(\d+)-(\d{4})-RO$/i.exec(codigo.trim());
+  return m ? `N°${m[1].padStart(3, '0')}-${m[2]}-RO` : codigo;
+};
 
-      {/* Foto circular simulada (técnico en campo) — círculo gris oscuro izquierdo */}
-      <Svg style={{ position: 'absolute', top: 60, left: -40, width: 260, height: 260 }}>
-        <Circle cx="130" cy="130" r="120" fill="#1a4a6e" />
-        {/* Silueta técnico simplificada */}
-        <Circle cx="130" cy="85" r="22" fill="#3a7ab8" opacity="0.7" />
-        <Path d="M95 160 Q130 120 165 160 L170 230 L90 230 Z" fill="#2a6090" opacity="0.8" />
-        {/* Casco */}
-        <Path d="M108 70 Q130 50 152 70 L155 85 L105 85 Z" fill="#f0f0f0" opacity="0.9" />
-        {/* Chaleco verde */}
-        <Path d="M100 165 Q130 150 160 165 L165 220 L95 220 Z" fill="#4a8a3a" opacity="0.7" />
-        {/* Maquinaria fondo */}
-        <Rect x="155" y="140" width="80" height="60" rx="4" fill="#2a5a80" opacity="0.6" />
-        <Rect x="160" y="145" width="30" height="20" rx="2" fill="#1a3a5a" opacity="0.8" />
-        <Rect x="195" y="145" width="30" height="20" rx="2" fill="#1a3a5a" opacity="0.8" />
-      </Svg>
+const OUTLINE_OFFSETS: Array<[number, number]> = [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]];
 
-      {/* Círculo decorativo naranja — grande, superior derecho */}
-      <Svg style={{ position: 'absolute', top: -30, right: 20, width: 220, height: 220 }}>
-        <Circle cx="110" cy="110" r="90" fill="none" stroke={C.naranja} strokeWidth="28" />
-        {/* Corte del círculo lado izquierdo para simular el diseño */}
-        <Rect x="0" y="0" width="40" height="220" fill={C.azulMedio} />
-      </Svg>
+const Portada = ({ cotizacion }: { cotizacion: Cotizacion }) => {
+  const numero = numeroPortada(cotizacion.codigo);
+  const tamNumero = Math.min(43, Math.floor(330 / (0.58 * Math.max(numero.length, 8))));
+  const fecha = fechaStr(cotizacion.creado_en);
+  return (
+    <Page size={[COVER_W, COVER_H]} style={{ backgroundColor: C.blanco }}>
+      <Image src="/pdf/portada-rocap.jpg" style={s.portadaFondo} />
 
-      {/* Logo área superior derecho */}
-      <View style={[s.logoBloque, { top: 20 }]}>
-        {/* Logo texto ROCAP */}
-        <Text style={s.logoEmpresa}>CORPORACION ROCAP S.A.C</Text>
-        <Text style={s.logoSub}>CONSTRUCCION & CONSULTORIA & AMBIENTE</Text>
-        {/* Edificios decorativos bajo el logo */}
-        <Svg style={{ marginTop: 8, width: 160, height: 50 }}>
-          {/* Edificio 1 */}
-          <Rect x="10" y="20" width="18" height="30" fill={C.naranjaClaro} opacity="0.8" />
-          <Rect x="12" y="15" width="14" height="8" fill={C.naranjaClaro} opacity="0.8" />
-          {/* Edificio 2 */}
-          <Rect x="34" y="10" width="22" height="40" fill={C.naranja} opacity="0.9" />
-          <Rect x="36" y="5" width="18" height="8" fill={C.naranja} opacity="0.9" />
-          {/* Edificio 3 */}
-          <Rect x="62" y="18" width="16" height="32" fill={C.naranjaClaro} opacity="0.8" />
-          {/* Ventanas */}
-          <Rect x="13" y="23" width="4" height="4" fill={C.blanco} opacity="0.6" />
-          <Rect x="20" y="23" width="4" height="4" fill={C.blanco} opacity="0.6" />
-          <Rect x="37" y="13" width="4" height="4" fill={C.blanco} opacity="0.6" />
-          <Rect x="45" y="13" width="4" height="4" fill={C.blanco} opacity="0.6" />
-          <Rect x="37" y="22" width="4" height="4" fill={C.blanco} opacity="0.6" />
-          <Rect x="45" y="22" width="4" height="4" fill={C.blanco} opacity="0.6" />
-        </Svg>
-      </View>
+      <Text style={[s.cotNumero, { fontSize: tamNumero }]}>{numero}</Text>
 
-      {/* Edificios decorativos inferiores derecha */}
-      <Svg style={{ position: 'absolute', bottom: 200, right: 15, width: 180, height: 80 }}>
-        <Rect x="5"  y="30" width="22" height="50" fill={C.naranjaClaro} opacity="0.6" />
-        <Rect x="7"  y="22" width="18" height="10" fill={C.naranjaClaro} opacity="0.6" />
-        <Rect x="33" y="15" width="28" height="65" fill={C.naranja} opacity="0.7" />
-        <Rect x="35" y="8"  width="24" height="10" fill={C.naranja} opacity="0.7" />
-        <Rect x="68" y="25" width="20" height="55" fill={C.naranjaClaro} opacity="0.6" />
-        <Rect x="96" y="35" width="16" height="45" fill={C.naranjaClaro} opacity="0.5" />
-        {/* Ventanas */}
-        {[6,13,20].map(x => [32,42,52].map(y => (
-          <Rect key={`${x}-${y}`} x={x} y={y} width={4} height={4} fill={C.blanco} opacity={0.5} />
-        )))}
-        {[35,43,51].map(x => [18,28,38,48,58].map(y => (
-          <Rect key={`${x}-${y}`} x={x} y={y} width={4} height={4} fill={C.blanco} opacity={0.5} />
-        )))}
-      </Svg>
-
-      {/* Bloque COTIZACIÓN superior izquierdo */}
-      <View style={s.bandaCOT}>
-        <Text style={s.cotTitulo}>COTIZACIÓN</Text>
-        <Text style={s.cotNumero}>{codigo}</Text>
-      </View>
-
-      {/* Bloque cliente */}
       <View style={s.clienteBloque}>
         <Text style={s.prepLabel}>PREPARADO PARA:</Text>
-        <Text style={s.clienteNombre}>{cliente}</Text>
-        {ruc && <><Text style={s.rucLabel}>RUC:</Text><Text style={s.rucValor}>{ruc}</Text></>}
-        {correo && <Text style={s.clienteEmail}>{correo}</Text>}
+        <Text style={s.clienteNombre}>{cotizacion.cliente.razon_social.toUpperCase()}</Text>
+        {cotizacion.cliente.ruc ? (
+          <>
+            <Text style={s.rucLabel}>RUC:</Text>
+            <Text style={s.rucValor}>{cotizacion.cliente.ruc}</Text>
+          </>
+        ) : null}
       </View>
 
-      {/* Fecha */}
-      <Text style={s.fechaPortada}>FECHA: {fecha}</Text>
-    </View>
-
-    {/* Bandas al pie — posición absoluta en la página */}
-    <View style={s.bandaInf} />
-    <View style={s.bandaInfClaro} />
-  </View>
-);
+      {/* Fecha con contorno, como en la hoja original */}
+      <View style={s.fechaPortada}>
+        {OUTLINE_OFFSETS.map(([dx, dy]) => (
+          <Text key={`${dx}-${dy}`} style={[s.fechaTexto, { left: dx, top: dy }]}>{fecha}</Text>
+        ))}
+        <Text style={[s.fechaTexto, { left: 0, top: 0, color: C.blanco }]}>{fecha}</Text>
+      </View>
+    </Page>
+  );
+};
 
 // ─── DOCUMENTO PRINCIPAL ──────────────────────────────────────────────────────
 interface Props { cotizacion: Cotizacion; }
@@ -272,15 +180,7 @@ export const CotizacionPDFDoc = ({ cotizacion }: Props) => {
     <Document title={`Cotización ${cotizacion.codigo}`} author="CORPORACIÓN ROCAP S.A.C.">
 
       {/* ═══ PÁGINA 1 — PORTADA ═══ */}
-      <Page size="A4" style={{ backgroundColor: C.blanco }}>
-        <PortadaSVG
-          cliente={cotizacion.cliente.razon_social}
-          ruc={cotizacion.cliente.ruc}
-          correo={cotizacion.cliente.correo}
-          codigo={cotizacion.codigo}
-          fecha={fechaStr(cotizacion.creado_en)}
-        />
-      </Page>
+      <Portada cotizacion={cotizacion} />
 
       {/* ═══ PÁGINA 2 — CUERPO ═══ */}
       <Page size="A4" style={s.pagina}>
