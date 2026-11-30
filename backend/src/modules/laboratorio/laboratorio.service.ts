@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import prisma from '../../config/prisma';
+import { sendInformeEmitidoEmail } from '../../utils/mailer';
+import logger from '../../utils/logger';
 
 export type ParametroAnaliticoInput = {
   codigo: string;
@@ -228,15 +230,27 @@ export const updateInforme = async (
   id_informe: string,
   data: Partial<InformeInput>,
   id_admin_emisor: string
-) =>
-  prisma.$transaction(async (transaction) => {
+) => {
+  const notificacion: {
+    cliente: { correo: string; razon_social: string } | null;
+    codigoInforme: string | null;
+  } = { cliente: null, codigoInforme: null };
+
+  const informe = await prisma.$transaction(async (transaction) => {
     const informeActual = await transaction.laboratorio_Informe.findUnique({
       where: { id_informe },
       include: {
         orden_servicio: {
           select: {
             version_cotizacion: {
-              select: { cotizacion: { select: { id_cliente: true } } },
+              select: {
+                cotizacion: {
+                  select: {
+                    id_cliente: true,
+                    cliente: { select: { razon_social: true, correo: true } },
+                  },
+                },
+              },
             },
           },
         },
@@ -305,10 +319,30 @@ export const updateInforme = async (
           },
         });
       }
+      const cliente = informeActual.orden_servicio.version_cotizacion.cotizacion.cliente;
+      if (cliente?.correo) {
+        notificacion.cliente = { correo: cliente.correo, razon_social: cliente.razon_social };
+        notificacion.codigoInforme = informe.codigo;
+      }
     }
 
     return informe;
   });
+
+  if (notificacion.cliente && notificacion.codigoInforme) {
+    try {
+      await sendInformeEmitidoEmail({
+        destinatario: notificacion.cliente.correo,
+        clienteNombre: notificacion.cliente.razon_social,
+        codigoInforme: notificacion.codigoInforme,
+      });
+    } catch (mailError) {
+      logger.error('[MAIL] No se pudo enviar el correo de informe emitido:', mailError);
+    }
+  }
+
+  return informe;
+};
 
 export const listResultados = async () =>
   prisma.laboratorio_ResultadoInforme.findMany({
