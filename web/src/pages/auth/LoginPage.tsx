@@ -48,6 +48,7 @@ export const LoginPage = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M7 20V10m10 10V4M12 20v-8" />
                 </svg>
               </div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-blue-400">ROCAP S.A.C</p>
               <h2 className="text-3xl font-bold text-white">Bienvenido</h2>
               <p className="mt-2 text-sm text-slate-400">Ingresa con tu cuenta de administrador o cliente</p>
             </div>

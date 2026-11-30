@@ -28,12 +28,12 @@ export const ClientSidebar = ({ vista, onChange, counts, razonSocial, correo, on
   const user = useAuthStore((state) => state.user);
 
   return (
-    <aside className="hidden md:flex flex-col w-64 min-h-screen bg-slate-900 text-white shrink-0">
+    <aside className="hidden md:flex sticky top-0 flex-col w-64 h-screen bg-slate-900 text-white shrink-0">
       {/* Logo */}
       <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-700">
         <span className="text-2xl">🔬</span>
         <div>
-          <span className="font-bold text-lg tracking-tight block leading-tight">LaboratórioSys</span>
+          <span className="font-bold text-lg tracking-tight block leading-tight">ROCAP S.A.C</span>
           <span className="text-[11px] text-slate-400 uppercase tracking-wider">Portal de cliente</span>
         </div>
       </div>

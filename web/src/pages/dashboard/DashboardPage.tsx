@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '../../api/dashboard.api';
 import { useAuthStore } from '../../store/auth.store';
-import { comingSoonItems } from '../../components/layout/Sidebar';
 
 const StatCard = ({
   label,
@@ -217,23 +216,6 @@ export const DashboardPage = () => {
               <strong className="text-slate-800">{stats.eventos}</strong>
             </div>
           </div>
-        </div>
-      </div>
-      {/* Módulos próximamente */}
-      <div className="mt-6 bg-white rounded-xl p-6 shadow-sm border border-slate-100">
-        <h3 className="font-semibold text-slate-700 mb-1">Módulos en desarrollo</h3>
-        <p className="text-xs text-slate-400 mb-5">Estas funcionalidades estarán disponibles próximamente.</p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-          {comingSoonItems.map((item) => (
-            <div
-              key={item.label}
-              className="flex flex-col items-center gap-2 p-4 rounded-xl border border-slate-100 bg-slate-50 cursor-not-allowed opacity-50 select-none"
-            >
-              <span className="text-2xl">{item.icon}</span>
-              <span className="text-xs font-medium text-slate-500 text-center">{item.label}</span>
-              <span className="text-[10px] bg-slate-200 text-slate-400 rounded-full px-2 py-0.5">Soon</span>
-            </div>
-          ))}
         </div>
       </div>
     </div>

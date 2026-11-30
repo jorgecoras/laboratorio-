@@ -13,24 +13,15 @@ const activeItems = [
   { to: '/laboratorio', label: 'Laboratorio',      icon: '🔬' },
 ];
 
-// Módulos en construcción — aparecen solo en el dashboard como accesos rápidos
-export const comingSoonItems = [
-  { label: 'Inventario',   icon: '📦' },
-  { label: 'Compras',      icon: '🛒' },
-  { label: 'Operaciones',  icon: '⚙️' },
-  { label: 'Reportes',     icon: '📈' },
-  { label: 'Auditoría',    icon: '🛡️' },
-];
-
 export const Sidebar = () => {
   const { user, logout } = useAuthStore();
 
   return (
-    <aside className="flex flex-col w-64 min-h-screen bg-slate-900 text-white">
+    <aside className="sticky top-0 flex flex-col w-64 h-screen bg-slate-900 text-white shrink-0">
       {/* Logo */}
       <div className="flex items-center gap-3 px-6 py-5 border-b border-slate-700">
         <span className="text-2xl">🔬</span>
-        <span className="font-bold text-lg tracking-tight">LaboratórioSys</span>
+        <span className="font-bold text-lg tracking-tight">ROCAP S.A.C</span>
       </div>
 
       {/* Navegación activa */}
@@ -52,27 +43,6 @@ export const Sidebar = () => {
               {item.label}
             </NavLink>
           ))}
-        </div>
-
-        {/* Próximamente */}
-        <div className="mt-6 pt-4 border-t border-slate-700/60">
-          <p className="px-3 mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Próximamente
-          </p>
-          <div className="space-y-1">
-            {comingSoonItems.map((item) => (
-              <div
-                key={item.label}
-                className="flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-slate-600 cursor-not-allowed select-none"
-              >
-                <span className="opacity-40">{item.icon}</span>
-                <span className="opacity-40">{item.label}</span>
-                <span className="ml-auto text-[10px] bg-slate-700/50 text-slate-500 rounded px-1.5 py-0.5">
-                  Soon
-                </span>
-              </div>
-            ))}
-          </div>
         </div>
       </nav>
 

@@ -95,7 +95,7 @@ export const ClientPortalPage = () => {
             <div className="flex items-center gap-2">
               <span className="text-xl">🔬</span>
               <div>
-                <p className="text-sm font-bold leading-tight">LaboratórioSys</p>
+                <p className="text-sm font-bold leading-tight">ROCAP S.A.C</p>
                 <p className="text-[11px] text-slate-500">Portal de cliente</p>
               </div>
             </div>
