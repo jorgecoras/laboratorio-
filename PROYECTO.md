@@ -117,20 +117,14 @@ PostgreSQL 15 — esquema `public`
 - **65 tablas** en 11 módulos
 - **Registros actuales:** ~600+ (clientes, cotizaciones, ejemplos ML, etc.)
 
-### Módulos del esquema
+### Módulos del esquema (activos)
 | Prefijo | Módulo | Tablas principales |
 |---|---|---|
 | `seguridad_` | Seguridad | UsuarioAdmin, UsuarioCliente, IntentoAcceso, TokenRecuperacion |
-| `comercial_` | Comercial | Cliente, Cotizacion, CotizacionVersion, CotizacionDetalle, Servicio |
-| `inventario_` | Inventario | Almacen, Item, Lote, Movimiento, ConteoFisico |
-| `compras_` | Compras | Proveedor, Requerimiento, OrdenCompra, Recepcion, Evaluacion |
-| `operacion_` | Operaciones | OrdenServicio, CostoRealOrden |
-| `laboratorio_` | Laboratorio | Muestra, AnalisisProgramado, Informe, ResultadoInforme |
-| `ml_` | Machine Learning | Dataset, Modelo, Prediccion, EjemploEntrenamiento, Recomendacion |
-| `reportes_` | Reportes | ReporteGenerado, IndicadorHistorico, ConsultaGuardada |
+| `comercial_` | Comercial | Cliente, Cotizacion, CotizacionVersion, CotizacionDetalle, Servicio, TipoServicio |
 | `portal_` | Portal cliente | EnvioCotizacion, RespuestaCliente, Mensaje, EntregaInforme |
+| `ml_` | Machine Learning | Dataset, Modelo, Prediccion, EjemploEntrenamiento, MetricaModelo |
 | `datos_` | Datos históricos | FuenteRecopilacion, LoteRecopilacion, RegistroRecopilado, DocumentoHistorico |
-| `auditoria_` | Auditoría | Evento |
 
 ---
 
