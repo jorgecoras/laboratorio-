@@ -206,7 +206,78 @@ t_t/
 
 ---
 
-## Módulos implementados
+## Casos de uso por módulo
+
+### 👤 Actor: Administrador (ROCAP)
+
+#### Módulo Comercial
+| ID | Caso de uso | Descripción |
+|---|---|---|
+| CU-01 | Registrar cliente | El admin crea un nuevo cliente con razón social, RUC, correo y teléfono |
+| CU-02 | Crear acceso portal | El admin genera credenciales de acceso al portal para un cliente existente |
+| CU-03 | Gestionar catálogo de servicios | El admin crea/edita tipos de servicio y servicios con precios |
+| CU-04 | Ver solicitudes recibidas | El admin revisa las solicitudes enviadas por los clientes desde el portal |
+| CU-05 | Revisar borrador ML | El admin abre la solicitud y ve el borrador generado automáticamente con precio ML |
+| CU-06 | Ajustar precio del borrador | El admin modifica el precio sugerido por ML antes de enviar |
+| CU-07 | Enviar cotización al cliente | El admin aprueba el borrador y lo envía al portal del cliente |
+| CU-08 | Cancelar solicitud | El admin rechaza la solicitud y la marca como cancelada |
+| CU-09 | Crear cotización manual | El admin crea una cotización desde Comercial sin solicitud previa del portal |
+| CU-10 | Ver histórico de cotizaciones | El admin consulta todas las cotizaciones con sus versiones y precios |
+
+#### Módulo Machine Learning
+| ID | Caso de uso | Descripción |
+|---|---|---|
+| CU-11 | Ver dashboard ML | El admin consulta datasets, modelos activos, número de predicciones |
+| CU-12 | Ver predicciones históricas | El admin revisa el historial de predicciones vinculadas a cotizaciones |
+| CU-13 | Ver métricas del modelo | El admin consulta MAE, RMSE y R² del modelo activo |
+| CU-14 | Reentrenar modelo | El admin dispara el reentrenamiento del modelo con nuevos datos |
+
+#### Módulo Datos / PDFs
+| ID | Caso de uso | Descripción |
+|---|---|---|
+| CU-15 | Explorar PDFs históricos | El admin navega los 137 PDFs de cotizaciones 2023–2026 por año |
+| CU-16 | Ver PDF en navegador | El admin abre un PDF histórico directamente en el browser |
+| CU-17 | Descargar PDF histórico | El admin descarga un archivo de cotización histórica |
+| CU-18 | Ver registros ML | El admin consulta los 147 ejemplos de entrenamiento cargados |
+
+#### Módulo Diseño PDF
+| ID | Caso de uso | Descripción |
+|---|---|---|
+| CU-19 | Generar PDF de cotización | El admin selecciona una cotización y genera el PDF con diseño corporativo ROCAP |
+| CU-20 | Ver preview del PDF | El admin visualiza el PDF en tiempo real antes de descargarlo |
+| CU-21 | Descargar PDF cotización | El admin descarga el PDF para enviarlo al cliente por correo u otro medio |
+
+---
+
+### 👤 Actor: Cliente (empresa contratante)
+
+#### Módulo Portal del Cliente
+| ID | Caso de uso | Descripción |
+|---|---|---|
+| CU-22 | Registrarse en el sistema | El cliente se autoregistra con nombre de empresa, RUC, correo y contraseña |
+| CU-23 | Iniciar sesión en el portal | El cliente accede con sus credenciales al portal personalizado |
+| CU-24 | Solicitar cotización | El cliente describe el servicio que necesita (tipo de análisis, muestras, ubicación) |
+| CU-25 | Usar sugerencias IA | Mientras escribe, el sistema sugiere 3 descripciones completas generadas por IA |
+| CU-26 | Mejorar descripción con IA | El cliente hace click en "✨ Mejorar" y la IA enriquece su texto técnicamente |
+| CU-27 | Consultar al asistente | El cliente chatea con el asistente virtual 🤖 para resolver dudas sobre servicios |
+| CU-28 | Ver cotizaciones recibidas | El cliente ve las cotizaciones que el laboratorio le ha enviado |
+| CU-29 | Aprobar cotización | El cliente acepta la cotización y confirma el servicio |
+| CU-30 | Rechazar cotización | El cliente rechaza la cotización con un comentario opcional |
+| CU-31 | Ver informes entregados | El cliente consulta los informes de resultados que el laboratorio le ha compartido |
+| CU-32 | Enviar mensaje al laboratorio | El cliente envía un mensaje relacionado a una solicitud específica |
+
+---
+
+### 👤 Actor: Sistema (automatizaciones)
+
+| ID | Caso de uso | Descripción |
+|---|---|---|
+| CU-33 | Generar borrador automático | Al recibir una solicitud, el sistema detecta el tipo de análisis y llama al ML |
+| CU-34 | Predecir precio con ML | El microservicio Python calcula el precio estimado con GradientBoosting |
+| CU-35 | Crear cotización en borrador | El sistema crea la cotización con el precio ML y la deja lista para revisión del admin |
+| CU-36 | Registrar predicción en BD | Cada predicción queda vinculada a la versión de cotización en `ml_Prediccion` |
+| CU-37 | Actualizar estado de solicitud | Al crear el borrador, la solicitud pasa de `pendiente` a `en_proceso` automáticamente |
+| CU-38 | Registrar intento de acceso | Cada login (exitoso o fallido) queda registrado en `seguridad_IntentoAcceso` |
 
 ### ✅ Módulos activos
 
