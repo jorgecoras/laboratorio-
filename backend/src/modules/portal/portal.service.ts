@@ -1,6 +1,7 @@
 import prisma from '../../config/prisma';
 import { randomUUID } from 'node:crypto';
 import {
+  asegurarOrdenServicioEInforme,
   dispararPrediccionMLPublic,
   obtenerUltimosPreciosHistoricos,
 } from '../comercial/comercial.service';
@@ -761,10 +762,13 @@ export const respondToClientQuote = async (
         id_envio: true,
         id_version: true,
         id_admin: true,
-        version: { select: { id_cotizacion: true } },
+        version: { select: { id_cotizacion: true, cotizacion: { select: { estado: true } } } },
       },
     });
     if (!envio) throw Object.assign(new Error('Cotización no encontrada.'), { statusCode: 404 });
+    if (envio.version.cotizacion.estado !== 'enviada') {
+      throw Object.assign(new Error('Esta cotización ya no requiere respuesta.'), { statusCode: 409 });
+    }
 
     const respuestaExistente = await transaction.portal_RespuestaClienteCotizacion.findFirst({
       where: { id_envio: envio.id_envio, id_usuario_cliente },
@@ -793,41 +797,7 @@ export const respondToClientQuote = async (
     });
 
     if (data.decision === 'aprobada') {
-      let ordenServicio = await transaction.operacion_OrdenServicio.findFirst({
-        where: { id_version_cotizacion: envio.id_version },
-        select: { id_orden_servicio: true },
-      });
-      if (!ordenServicio) {
-        const codigo = `OS-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${randomUUID()
-          .slice(0, 8)
-          .toUpperCase()}`;
-        ordenServicio = await transaction.operacion_OrdenServicio.create({
-          data: {
-            codigo,
-            id_version_cotizacion: envio.id_version,
-            estado: 'programada',
-          },
-          select: { id_orden_servicio: true },
-        });
-      }
-
-      const informeExistente = await transaction.laboratorio_Informe.findFirst({
-        where: { id_orden_servicio: ordenServicio.id_orden_servicio },
-        select: { id_informe: true },
-      });
-      if (!informeExistente) {
-        const codigoInforme = `INF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${randomUUID()
-          .slice(0, 8)
-          .toUpperCase()}`;
-        await transaction.laboratorio_Informe.create({
-          data: {
-            codigo: codigoInforme,
-            id_orden_servicio: ordenServicio.id_orden_servicio,
-            id_admin_editor: envio.id_admin,
-            estado: 'borrador',
-          },
-        });
-      }
+      await asegurarOrdenServicioEInforme(transaction, envio.id_version, envio.id_admin);
     }
 
     return respuesta;

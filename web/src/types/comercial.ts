@@ -90,8 +90,14 @@ export interface CargoAdicionalCotizacion {
 export interface CotizacionVersion {
   id_version: string;
   numero_version: number;
+  notas?: string | null;
   detalles: CotizacionDetalle[];
   cargos_adicionales?: CargoAdicionalCotizacion[];
+  entregables?: Array<{
+    id_entregable?: string;
+    descripcion: string;
+    plazo_dias?: number | null;
+  }>;
   predicciones_ml?: Array<{
     valor_predicho: number | string;
     modelo?: { nombre: string };
@@ -128,6 +134,32 @@ export interface CotizacionCreateInput {
   id_solicitud?: string;
   detalles: Array<{
     id_servicio: string;
+    cantidad: number;
+    precio_unit: number;
+  }>;
+}
+
+export type MatrizEnsayoInput = 'AGUA' | 'AIRE' | 'SUELO' | 'RUIDO';
+
+export interface CotizacionManualLinea {
+  codigo: string;
+  matriz: MatrizEnsayoInput;
+  nombre: string;
+  metodo?: string | null;
+  acreditacion?: string | null;
+  cantidad: number;
+  precio_unit: number;
+}
+
+export interface CotizacionManualInput {
+  id_cliente: string;
+  id_solicitud?: string | null;
+  notas?: string;
+  plazo_dias?: number;
+  lineas: CotizacionManualLinea[];
+  cargos?: Array<{
+    nombre: string;
+    descripcion?: string;
     cantidad: number;
     precio_unit: number;
   }>;

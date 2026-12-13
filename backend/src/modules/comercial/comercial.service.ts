@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import prisma from '../../config/prisma';
 import {
   predecirMontoCotizacion,
@@ -75,6 +76,34 @@ export type CotizacionCreateInput = {
   id_solicitud?: string | null;
   id_admin: string;
   detalles: CotizacionDetalleInput[];
+};
+
+export type MatrizEnsayo = 'AGUA' | 'AIRE' | 'SUELO' | 'RUIDO';
+
+export type CotizacionManualInput = {
+  codigo: string;
+  id_cliente: string;
+  id_solicitud?: string | null;
+  id_admin: string;
+  notas?: string | null;
+  plazo_dias?: number | null;
+  lineas: Array<{
+    codigo: string;
+    matriz: MatrizEnsayo;
+    nombre: string;
+    metodo?: string | null;
+    acreditacion?: string | null;
+    cantidad: number;
+    precio_unit: number;
+  }>;
+  cargos?: CotizacionCargoAdicionalInput[];
+};
+
+const MATRIZ_TIPO_SERVICIO: Record<MatrizEnsayo, { nombre: string; descripcion: string }> = {
+  AGUA: { nombre: 'Análisis de Agua', descripcion: 'Análisis fisicoquímico y microbiológico de agua' },
+  AIRE: { nombre: 'Análisis de Aire', descripcion: 'Monitoreo de calidad del aire y emisiones' },
+  SUELO: { nombre: 'Análisis de Suelo', descripcion: 'Análisis de composición y contaminantes del suelo' },
+  RUIDO: { nombre: 'Análisis de Ruido', descripcion: 'Monitoreo de niveles de ruido ambiental' },
 };
 
 const normalizeText = (value?: string | null): string | null => {
@@ -459,6 +488,102 @@ export const createCotizacion = async (data: CotizacionCreateInput) =>
     return cotizacionCreada;
   });
 
+export const createCotizacionManual = async (data: CotizacionManualInput) =>
+  prisma.$transaction(async (tx) => {
+    const cliente = await tx.comercial_Cliente.findUnique({
+      where: { id_cliente: data.id_cliente },
+      select: { id_cliente: true },
+    });
+    if (!cliente) throw Object.assign(new Error('El cliente no existe.'), { statusCode: 404 });
+
+    if (data.id_solicitud) {
+      const solicitud = await tx.comercial_SolicitudCotizacion.findUnique({
+        where: { id_solicitud: data.id_solicitud },
+        select: { id_cliente: true },
+      });
+      if (!solicitud) throw Object.assign(new Error('La solicitud no existe.'), { statusCode: 404 });
+      if (solicitud.id_cliente !== data.id_cliente) {
+        throw Object.assign(new Error('La solicitud no pertenece al cliente indicado.'), { statusCode: 400 });
+      }
+    }
+
+    const detalles: Array<{ id_servicio: string; cantidad: number; precio_unit: number }> = [];
+    for (const linea of data.lineas) {
+      const tipoInfo = MATRIZ_TIPO_SERVICIO[linea.matriz];
+      const tipo = await tx.comercial_TipoServicio.upsert({
+        where: { nombre: tipoInfo.nombre },
+        update: { activo: true },
+        create: { nombre: tipoInfo.nombre, descripcion: tipoInfo.descripcion },
+      });
+      const descripcion = [
+        linea.metodo ? `Método: ${linea.metodo}` : null,
+        linea.acreditacion ? `Acreditación: ${linea.acreditacion}` : null,
+      ].filter(Boolean).join(' · ') || null;
+
+      const servicio = await tx.comercial_Servicio.upsert({
+        where: { codigo: linea.codigo },
+        update: {
+          id_tipo_servicio: tipo.id_tipo_servicio,
+          nombre: linea.nombre.trim(),
+          descripcion,
+          activo: true,
+        },
+        create: {
+          id_tipo_servicio: tipo.id_tipo_servicio,
+          codigo: linea.codigo,
+          nombre: linea.nombre.trim(),
+          descripcion,
+        },
+      });
+
+      detalles.push({
+        id_servicio: servicio.id_servicio,
+        cantidad: linea.cantidad,
+        precio_unit: linea.precio_unit,
+      });
+    }
+
+    const cotizacion = await tx.comercial_Cotizacion.create({
+      data: {
+        codigo: data.codigo,
+        id_cliente: data.id_cliente,
+        id_solicitud: data.id_solicitud ?? null,
+        estado: 'borrador',
+        requiere_aprobacion: false,
+        id_admin_creador: data.id_admin,
+        versiones: {
+          create: {
+            numero_version: 1,
+            id_admin_editor: data.id_admin,
+            notas: normalizeText(data.notas),
+            detalles: { create: detalles },
+            cargos_adicionales: {
+              create: (data.cargos ?? []).map((cargo) => ({
+                nombre: cargo.nombre.trim(),
+                descripcion: normalizeText(cargo.descripcion),
+                cantidad: cargo.cantidad,
+                precio_unit: cargo.precio_unit,
+              })),
+            },
+            ...(data.plazo_dias
+              ? { entregables: { create: { descripcion: 'Informe de resultados', plazo_dias: data.plazo_dias } } }
+              : {}),
+          },
+        },
+      },
+      include: cotizacionInclude,
+    });
+
+    if (data.id_solicitud) {
+      await tx.comercial_SolicitudCotizacion.update({
+        where: { id_solicitud: data.id_solicitud },
+        data: { estado: 'cotizada' },
+      });
+    }
+
+    return cotizacion;
+  });
+
 export const createCotizacionVersion = async (id_cotizacion: string, id_admin: string) =>
   prisma.$transaction(async (tx) => {
     const cotizacion = await tx.comercial_Cotizacion.findUnique({
@@ -695,6 +820,44 @@ const dispararPrediccionML = async (id_version: string): Promise<void> => {
   }
 };
 
+export const asegurarOrdenServicioEInforme = async (
+  tx: Prisma.TransactionClient,
+  id_version: string,
+  id_admin: string
+) => {
+  let ordenServicio = await tx.operacion_OrdenServicio.findFirst({
+    where: { id_version_cotizacion: id_version },
+    select: { id_orden_servicio: true },
+  });
+  if (!ordenServicio) {
+    const codigo = `OS-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${randomUUID()
+      .slice(0, 8)
+      .toUpperCase()}`;
+    ordenServicio = await tx.operacion_OrdenServicio.create({
+      data: { codigo, id_version_cotizacion: id_version, estado: 'programada' },
+      select: { id_orden_servicio: true },
+    });
+  }
+
+  const informeExistente = await tx.laboratorio_Informe.findFirst({
+    where: { id_orden_servicio: ordenServicio.id_orden_servicio },
+    select: { id_informe: true },
+  });
+  if (!informeExistente) {
+    const codigoInforme = `INF-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${randomUUID()
+      .slice(0, 8)
+      .toUpperCase()}`;
+    await tx.laboratorio_Informe.create({
+      data: {
+        codigo: codigoInforme,
+        id_orden_servicio: ordenServicio.id_orden_servicio,
+        id_admin_editor: id_admin,
+        estado: 'borrador',
+      },
+    });
+  }
+};
+
 export const sendCotizacion = async (id_cotizacion: string, id_admin: string) =>
   prisma.$transaction(async (tx) => {
     const cotizacion = await tx.comercial_Cotizacion.findUnique({
@@ -721,7 +884,7 @@ export const sendCotizacion = async (id_cotizacion: string, id_admin: string) =>
 
     const sent = await tx.comercial_Cotizacion.update({
       where: { id_cotizacion },
-      data: { estado: 'enviada' },
+      data: { estado: cotizacion.requiere_aprobacion ? 'enviada' : 'aprobada' },
       include: cotizacionInclude,
     });
 
@@ -738,9 +901,14 @@ export const sendCotizacion = async (id_cotizacion: string, id_admin: string) =>
           id_version: version.id_version,
           id_cliente: cotizacion.id_cliente,
           id_admin,
-          estado: 'enviada',
+          estado: cotizacion.requiere_aprobacion ? 'enviada' : 'aprobada',
         },
       });
+    }
+
+    // Las cotizaciones creadas por el admin quedan aprobadas al enviarse.
+    if (!cotizacion.requiere_aprobacion) {
+      await asegurarOrdenServicioEInforme(tx, version.id_version, id_admin);
     }
 
     if (cotizacion.id_solicitud) {

@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { comercialApi } from '../../../api/comercial.api';
-import type { Cotizacion, SolicitudCreateInput } from '../../../types/comercial';
+import type { Cotizacion } from '../../../types/comercial';
 import { CotizacionDetalleModal } from '../../../components/comercial/CotizacionDetalleModal';
+import { CotizacionManualModal } from '../../../components/comercial/CotizacionManualModal';
+import { RegistrarSolicitudModal } from '../../../components/comercial/RegistrarSolicitudModal';
 import { ConfirmAction } from '../../../components/ui/ModalForm';
 
 const formatPEN = (amount: number) =>
@@ -10,24 +12,12 @@ const formatPEN = (amount: number) =>
 
 const mutationError = (error: Error | null) => error?.message ?? null;
 
-// ─── Panel principal ──────────────────────────────────────────────────────────
 export const CotizacionesPanel = () => {
   const queryClient = useQueryClient();
-  const [idCliente, setIdCliente] = useState('');
-  const [descripcion, setDescripcion] = useState('');
-  const [matriz, setMatriz] = useState('');
-  const [tipoMuestra, setTipoMuestra] = useState('');
-  const [ubicacion, setUbicacion] = useState('');
   const [cotizacionModal, setCotizacionModal] = useState<Cotizacion | null>(null);
+  const [manualOpen, setManualOpen] = useState(false);
+  const [solicitudOpen, setSolicitudOpen] = useState(false);
 
-  const { data: clientes = [], error: clientesError } = useQuery({
-    queryKey: ['comercial-clientes'],
-    queryFn: comercialApi.getClientes,
-  });
-  const { error: serviciosError } = useQuery({
-    queryKey: ['comercial-servicios'],
-    queryFn: comercialApi.getServicios,
-  });
   const { data: solicitudes = [], isLoading: loadingSolicitudes, error: solicitudesError } = useQuery({
     queryKey: ['comercial-solicitudes'],
     queryFn: comercialApi.getSolicitudes,
@@ -37,17 +27,7 @@ export const CotizacionesPanel = () => {
     queryFn: comercialApi.getCotizaciones,
   });
 
-  const clienteOptions = useMemo(() => clientes.filter((c) => c.activo), [clientes]);
-  const queryErrors = [clientesError, serviciosError, solicitudesError, cotizacionesError]
-    .filter((e): e is Error => e instanceof Error);
-
-  const solicitudMutation = useMutation({
-    mutationFn: (payload: SolicitudCreateInput) => comercialApi.createSolicitud(payload),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ['comercial-solicitudes'] });
-      setDescripcion(''); setMatriz(''); setTipoMuestra(''); setUbicacion('');
-    },
-  });
+  const queryErrors = [solicitudesError, cotizacionesError].filter((e): e is Error => e instanceof Error);
 
   const sendMutation = useMutation({
     mutationFn: comercialApi.sendCotizacion,
@@ -70,15 +50,6 @@ export const CotizacionesPanel = () => {
     },
   });
 
-  const createRequest = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    solicitudMutation.mutate({
-      id_cliente: idCliente, descripcion,
-      detalles_ambientales: [{ matriz_ambiental: matriz, tipo_muestra: tipoMuestra }],
-      ubicaciones_muestreo: ubicacion ? [{ nombre: ubicacion }] : [],
-    });
-  };
-
   return (
     <div className="space-y-6">
       {queryErrors.map((error) => (
@@ -87,67 +58,38 @@ export const CotizacionesPanel = () => {
         </p>
       ))}
 
-      <section className="grid gap-6 xl:grid-cols-2">
-        {/* Registrar solicitud — solo para el admin cuando el cliente no usa el portal */}
-        <form onSubmit={createRequest} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div>
-            <h2 className="text-xl font-semibold text-slate-800">Registrar solicitud</h2>
-            <p className="mt-1 text-sm text-slate-500">Guarda el alcance ambiental antes de preparar la oferta.</p>
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="max-w-2xl">
+            <h2 className="text-xl font-semibold text-slate-800">Solicitudes y cotizaciones</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Los envíos del portal generan un borrador automático con precio ML. También puedes registrar
+              una solicitud o armar una cotización manual por ensayos.
+            </p>
           </div>
-          <label className="block text-sm font-medium text-slate-700">
-            Cliente
-            <select value={idCliente} onChange={(e) => setIdCliente(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" required>
-              <option value="">Seleccione un cliente...</option>
-              {clienteOptions.map((c) => <option key={c.id_cliente} value={c.id_cliente}>{c.razon_social}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm font-medium text-slate-700">
-            Descripción del requerimiento
-            <textarea value={descripcion} onChange={(e) => setDescripcion(e.target.value)} className="mt-1 min-h-20 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="Alcance solicitado por el cliente" />
-          </label>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-slate-700">
-              Matriz ambiental
-              <input value={matriz} onChange={(e) => setMatriz(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" placeholder="Agua, aire, suelo..." />
-            </label>
-            <label className="block text-sm font-medium text-slate-700">
-              Tipo de muestra
-              <input value={tipoMuestra} onChange={(e) => setTipoMuestra(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" />
-            </label>
-          </div>
-          <label className="block text-sm font-medium text-slate-700">
-            Ubicación de muestreo
-            <input value={ubicacion} onChange={(e) => setUbicacion(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2.5" />
-          </label>
-          {mutationError(solicitudMutation.error) && <p role="alert" className="text-sm text-red-600">{mutationError(solicitudMutation.error)}</p>}
-          <button disabled={solicitudMutation.isPending || clienteOptions.length === 0} className="rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">
-            {solicitudMutation.isPending ? 'Guardando...' : 'Guardar solicitud'}
-          </button>
-        </form>
-
-        {/* Info: cotización automática */}
-        <div className="flex flex-col justify-center rounded-2xl border border-violet-200 bg-violet-50 p-6">
-          <div className="flex items-center gap-3 mb-3">
-            <span className="text-3xl">🤖</span>
-            <h2 className="text-lg font-semibold text-violet-800">Cotización automática</h2>
-          </div>
-          <p className="text-sm text-violet-700 leading-relaxed">
-            Cuando un cliente envía una solicitud desde el portal, el sistema <strong>genera automáticamente un borrador</strong> con el precio estimado por Machine Learning.
-          </p>
-          <p className="text-sm text-violet-600 mt-2 leading-relaxed">
-            El admin revisa el borrador en <strong>Solicitudes</strong> y decide si enviar o cancelar.
-          </p>
-          <div className="mt-4 rounded-lg bg-white/60 border border-violet-200 px-4 py-3 text-xs text-violet-600">
-            Para crear una cotización manual sin solicitud previa, usa el formulario de la izquierda.
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setSolicitudOpen(true)}
+              className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Registrar solicitud
+            </button>
+            <button
+              type="button"
+              onClick={() => setManualOpen(true)}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+            >
+              Nueva cotización
+            </button>
           </div>
         </div>
-      </section>
 
-      {/* Tabla de cotizaciones con detalle ML */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-semibold text-slate-800">Solicitudes y cotizaciones</h2>
-          <span className="text-sm text-slate-500">{solicitudes.length} solicitudes · {cotizaciones.length} cotizaciones</span>
+        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Cotizaciones</h3>
+          <span className="text-xs text-slate-400">
+            {solicitudes.length} solicitudes · {cotizaciones.length} cotizaciones
+          </span>
         </div>
 
         {loadingSolicitudes || loadingCotizaciones ? (
@@ -155,7 +97,7 @@ export const CotizacionesPanel = () => {
         ) : cotizaciones.length === 0 ? (
           <p className="py-8 text-center text-slate-400">Aún no hay cotizaciones registradas.</p>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="mt-4 overflow-x-auto">
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
@@ -232,7 +174,17 @@ export const CotizacionesPanel = () => {
         {mutationError(deleteMutation.error) && <p role="alert" className="mt-3 text-sm text-red-600">{mutationError(deleteMutation.error)}</p>}
       </section>
 
-      <CotizacionDetalleModal cotizacion={cotizacionModal} onClose={() => setCotizacionModal(null)} />
+      <RegistrarSolicitudModal open={solicitudOpen} onClose={() => setSolicitudOpen(false)} />
+      <CotizacionManualModal
+        open={manualOpen}
+        onClose={() => setManualOpen(false)}
+        onCreated={(cotizacion) => setCotizacionModal(cotizacion)}
+      />
+      <CotizacionDetalleModal
+        cotizacion={cotizacionModal}
+        onClose={() => setCotizacionModal(null)}
+        editable
+      />
     </div>
   );
 };

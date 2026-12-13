@@ -31,6 +31,7 @@ router.post('/solicitudes', comercialController.createSolicitud);
 
 router.get('/cotizaciones', comercialController.listCotizaciones);
 router.post('/cotizaciones', comercialController.createCotizacion);
+router.post('/cotizaciones/manual', comercialController.createCotizacionManual);
 router.post('/cotizaciones/:id/versiones', comercialController.createCotizacionVersion);
 router.post('/versiones/:id/detalles', comercialController.addCotizacionDetalle);
 router.put('/detalles/:id', comercialController.updateCotizacionDetallePrecio);

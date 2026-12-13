@@ -71,6 +71,25 @@ const cotizacionSchema = z.object({
   detalles: z.array(cotizacionDetalleSchema).min(1),
 });
 
+const cotizacionManualLineaSchema = z.object({
+  codigo: z.string().trim().min(1).max(60),
+  matriz: z.enum(['AGUA', 'AIRE', 'SUELO', 'RUIDO']),
+  nombre: z.string().trim().min(2).max(200),
+  metodo: z.string().trim().max(300).optional().or(z.literal('')),
+  acreditacion: z.string().trim().max(120).optional().or(z.literal('')),
+  cantidad: z.number().int().min(1).max(10000),
+  precio_unit: z.number().min(0).max(9999999999.99),
+});
+
+const cotizacionManualSchema = z.object({
+  id_cliente: z.string().uuid(),
+  id_solicitud: z.string().uuid().nullable().optional(),
+  notas: z.string().trim().max(2000).optional().or(z.literal('')),
+  plazo_dias: z.number().int().min(1).max(365).optional(),
+  lineas: z.array(cotizacionManualLineaSchema).min(1).max(120),
+  cargos: z.array(cotizacionCargoAdicionalSchema).max(20).optional(),
+});
+
 const getIdParam = (req: Request): string => {
   const id = req.params.id;
   return Array.isArray(id) ? id[0] : id;
@@ -297,6 +316,31 @@ export const createCotizacion = async (req: Request, res: Response, next: NextFu
       codigo: parsed.data.codigo || `COT-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`,
       id_admin: idAdmin,
       detalles: parsed.data.detalles,
+    });
+    sendSuccess(res, cotizacion, 'Cotización creada en borrador.', 201);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const createCotizacionManual = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const parsed = cotizacionManualSchema.safeParse(req.body);
+    if (!parsed.success) {
+      sendError(res, 'Datos inválidos de la cotización.', 400, parsed.error.flatten().fieldErrors);
+      return;
+    }
+    const idAdmin = req.user?.tipo === 'admin' ? req.user.sub : null;
+    if (!idAdmin) {
+      sendError(res, 'Se requiere una sesión de administrador.', 403);
+      return;
+    }
+
+    const cotizacion = await comercialService.createCotizacionManual({
+      ...parsed.data,
+      id_admin: idAdmin,
+      codigo: `COT-${new Date().getFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`,
+      notas: parsed.data.notas || null,
     });
     sendSuccess(res, cotizacion, 'Cotización creada en borrador.', 201);
   } catch (err) {

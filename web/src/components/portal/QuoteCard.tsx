@@ -117,6 +117,10 @@ export const QuoteCard = ({ quote, onRespond, isPending, error, onModalClose }: 
           Tu respuesta: <strong>{quote.respuestas[0].decision}</strong>
           {quote.respuestas[0].comentario && <span className="block mt-1 text-slate-600">{quote.respuestas[0].comentario}</span>}
         </p>
+      ) : quote.estado !== 'enviada' ? (
+        <p className="mt-4 rounded-lg bg-slate-50 p-3 text-sm text-slate-600">
+          Esta cotización ya no requiere respuesta.
+        </p>
       ) : (
         <ModalForm
           title={`Responder ${quote.version.cotizacion.codigo}`}

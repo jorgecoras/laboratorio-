@@ -5,6 +5,7 @@ import type {
   Cotizacion,
   CotizacionCreateInput,
   CotizacionDetalle,
+  CotizacionManualInput,
   Servicio,
   Solicitud,
   SolicitudCreateInput,
@@ -95,6 +96,11 @@ export const comercialApi = {
 
   createCotizacion: async (payload: CotizacionCreateInput): Promise<Cotizacion> => {
     const { data } = await apiClient.post<ApiResponse<Cotizacion>>('/comercial/cotizaciones', payload);
+    return data.data;
+  },
+
+  createCotizacionManual: async (payload: CotizacionManualInput): Promise<Cotizacion> => {
+    const { data } = await apiClient.post<ApiResponse<Cotizacion>>('/comercial/cotizaciones/manual', payload);
     return data.data;
   },
 

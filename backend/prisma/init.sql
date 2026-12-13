@@ -128,6 +128,7 @@ CREATE TABLE "comercial_Cotizacion" (
     "id_cliente"       TEXT NOT NULL,
     "id_solicitud"     TEXT,
     "estado"           TEXT NOT NULL DEFAULT 'borrador',
+    "requiere_aprobacion" BOOLEAN NOT NULL DEFAULT true,
     "id_admin_creador" TEXT NOT NULL,
     "creado_en"        TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "actualizado_en"   TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,

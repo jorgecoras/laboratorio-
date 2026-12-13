@@ -176,6 +176,7 @@ model comercial_Cotizacion {
   id_cliente       String
   id_solicitud     String?
   estado           String   @default("borrador") // borrador, enviada, aprobada, rechazada, cancelada
+  requiere_aprobacion Boolean @default(true) // false: creada por el admin, no requiere aprobación del cliente
   id_admin_creador String
   creado_en        DateTime @default(now())
   actualizado_en   DateTime @updatedAt
