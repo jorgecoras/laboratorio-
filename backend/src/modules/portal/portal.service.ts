@@ -208,6 +208,138 @@ const isExplicitlyMentioned = (request: string, value: string): boolean => {
   return normalizedValue.length > 0 && ` ${request} `.includes(` ${normalizedValue} `);
 };
 
+type Matriz = 'agua' | 'suelo' | 'aire';
+
+const MATRIZ_PATTERNS: Record<Matriz, RegExp> = {
+  agua: /agua|subterr[aá]ne|residual|potable|efluente|r[ií]o|laguna|marino/,
+  suelo: /suelo|sedimento|calicata|terreno|agr[ií]cola/,
+  aire: /aire|atmosf[eé]ric|emisi[oó]n|ruido|particulado|pm ?10|pm ?2[.,]5/,
+};
+
+const SERVICE_STOPWORDS = new Set([
+  'analisis', 'de', 'del', 'la', 'las', 'el', 'los', 'en', 'y', 'para', 'por',
+  'servicio', 'servicios', 'muestra', 'muestras', 'punto', 'puntos', 'estacion',
+  'estaciones', 'parametro', 'parametros', 'determinacion', 'evaluacion', 'estudio',
+  'completo', 'completa', 'laboratorio', 'agua', 'suelo', 'suelos', 'aire',
+  'sedimento', 'sedimentos', 'calicata', 'calicatas',
+]);
+
+const serviceTerms = (value: string): string[] =>
+  normalizeServiceText(value)
+    .split(' ')
+    .filter((term) => term.length >= 3 && !SERVICE_STOPWORDS.has(term));
+
+const detectarMatrices = (texto: string): Set<Matriz> => {
+  const textoSinFrasesSuelo = texto.replace(
+    /retenci[oó]n de agua|contenido de (?:agua|humedad)|capacidad de retenci[oó]n(?: de agua)?|ph en agua/g,
+    ' '
+  );
+  const matrices = new Set<Matriz>();
+  for (const matriz of Object.keys(MATRIZ_PATTERNS) as Matriz[]) {
+    if (MATRIZ_PATTERNS[matriz].test(matriz === 'agua' ? textoSinFrasesSuelo : texto)) {
+      matrices.add(matriz);
+    }
+  }
+  return matrices;
+};
+
+type ServicioCatalogo = {
+  id_servicio: string;
+  codigo: string;
+  nombre: string;
+  descripcion: string | null;
+  tipo_servicio: { nombre: string };
+};
+
+const matrizDeServicio = (servicio: ServicioCatalogo): Matriz | null => {
+  const tipo = normalizeServiceText(servicio.tipo_servicio.nombre);
+  if (tipo.includes('suelo')) return 'suelo';
+  if (tipo.includes('aire')) return 'aire';
+  if (tipo.includes('agua')) return 'agua';
+  const detalle = normalizeServiceText(`${servicio.nombre} ${servicio.descripcion ?? ''}`);
+  if (detalle.includes('suelo') || detalle.includes('sedimento') || detalle.includes('calicata')) return 'suelo';
+  if (detalle.includes('aire') || detalle.includes('emision') || detalle.includes('ruido')) return 'aire';
+  if (detalle.includes('agua')) return 'agua';
+  return null;
+};
+
+const puntuarServicio = (terminosTexto: Set<string>, servicio: ServicioCatalogo): number =>
+  [...new Set(serviceTerms(`${servicio.nombre} ${servicio.descripcion ?? ''}`))]
+    .reduce((total, term) => total + (terminosTexto.has(term) ? 1 : 0), 0);
+
+const deduplicarPorNombre = (
+  servicios: ServicioCatalogo[],
+  preciosHistoricos: Map<string, { fecha: Date }>
+): ServicioCatalogo[] => {
+  const porNombre = new Map<string, ServicioCatalogo>();
+  for (const servicio of servicios) {
+    const clave = normalizeServiceText(servicio.nombre);
+    const actual = porNombre.get(clave);
+    if (!actual || (preciosHistoricos.has(servicio.id_servicio) && !preciosHistoricos.has(actual.id_servicio))) {
+      porNombre.set(clave, servicio);
+    }
+  }
+  return [...porNombre.values()];
+};
+
+const seleccionarServiciosPorDescripcion = (
+  descripcion: string,
+  servicios: ServicioCatalogo[],
+  preciosHistoricos: Map<string, { fecha: Date }>
+): ServicioCatalogo[] => {
+  const terminosTexto = new Set(serviceTerms(descripcion));
+  const matrices = detectarMatrices(descripcion.toLowerCase());
+
+  if (matrices.size > 0) {
+    const serviciosDeMatriz = servicios.filter((servicio) => {
+      const matriz = matrizDeServicio(servicio);
+      return matriz !== null && matrices.has(matriz);
+    });
+    const puntuados = serviciosDeMatriz
+      .map((servicio) => ({ servicio, puntaje: puntuarServicio(terminosTexto, servicio) }))
+      .sort((a, b) =>
+        b.puntaje - a.puntaje ||
+        Number(preciosHistoricos.has(b.servicio.id_servicio)) - Number(preciosHistoricos.has(a.servicio.id_servicio))
+      );
+    if (puntuados.some((item) => item.puntaje > 0)) {
+      return deduplicarPorNombre(
+        puntuados.filter((item) => item.puntaje > 0).map((item) => item.servicio),
+        preciosHistoricos
+      );
+    }
+    const primeroPorMatriz = new Map<Matriz, ServicioCatalogo>();
+    for (const servicio of serviciosDeMatriz) {
+      const matriz = matrizDeServicio(servicio);
+      if (matriz && !primeroPorMatriz.has(matriz)) primeroPorMatriz.set(matriz, servicio);
+    }
+    if (primeroPorMatriz.size > 0) return [...primeroPorMatriz.values()];
+  }
+
+  const normalizedRequest = normalizeServiceText(descripcion);
+  const matchesByCode = servicios.filter((servicio) =>
+    isExplicitlyMentioned(normalizedRequest, servicio.codigo)
+  );
+  const matchesByName = servicios.filter((servicio) =>
+    isExplicitlyMentioned(normalizedRequest, servicio.nombre)
+  );
+  if (matchesByCode.length > 0 || matchesByName.length > 0) {
+    return deduplicarPorNombre([...matchesByCode, ...matchesByName], preciosHistoricos);
+  }
+
+  const puntuadosGlobal = servicios
+    .map((servicio) => ({ servicio, puntaje: puntuarServicio(terminosTexto, servicio) }))
+    .filter((item) => item.puntaje > 0)
+    .sort((a, b) =>
+      b.puntaje - a.puntaje ||
+      Number(preciosHistoricos.has(b.servicio.id_servicio)) - Number(preciosHistoricos.has(a.servicio.id_servicio))
+    );
+  if (puntuadosGlobal.length > 0) {
+    return deduplicarPorNombre(puntuadosGlobal.map((item) => item.servicio), preciosHistoricos);
+  }
+
+  return servicios.slice(0, 1);
+};
+
 const parseRequestedServices = (
   description: string,
   services: Array<{ id_servicio: string; codigo: string }>
@@ -238,9 +370,10 @@ const generarBorradorAutomatico = async (
   try {
     // Detectar características desde la descripción del cliente
     const texto = descripcion.toLowerCase();
-    const esAgua    = /agua|superficial|subterr|residual|potable|efluente|río|rio|laguna/.test(texto);
-    const esSuelo   = /suelo|sedimento|calicata/.test(texto);
-    const esAire    = /aire|atmosf|ruido|particular|emision/.test(texto);
+    const matrices = detectarMatrices(texto);
+    const esAgua  = matrices.has('agua');
+    const esSuelo = matrices.has('suelo');
+    const esAire  = matrices.has('aire');
 
     const serviciosActivos = await prisma.comercial_Servicio.findMany({
       where: { activo: true },
@@ -249,12 +382,18 @@ const generarBorradorAutomatico = async (
         id_servicio: true,
         codigo: true,
         nombre: true,
+        descripcion: true,
+        tipo_servicio: { select: { nombre: true } },
       },
     });
     const preciosHistoricos = await obtenerUltimosPreciosHistoricos(
       serviciosActivos.map((service) => service.id_servicio),
       serviciosActivos.map((service) => service.nombre)
     );
+
+    // Detectar número de muestras desde descripción
+    const matchMuestras = texto.match(/(\d+)\s*(?:punto|muestra|estacion|calicata)/);
+    const numMuestras = matchMuestras ? parseInt(matchMuestras[1]) : 3;
 
     const marker = 'Servicios seleccionados del catálogo:';
     const solicitudesExplicitas = requestedServices.length > 0
@@ -269,55 +408,16 @@ const generarBorradorAutomatico = async (
       throw new Error('Uno o más servicios seleccionados ya no están disponibles.');
     }
 
-    let serviciosParaUsar: Array<(typeof serviciosActivos)[number] & { cantidad: number }>;
-    if (haySeleccionExplicita) {
-      serviciosParaUsar = serviciosExplicitos;
-    } else {
-      const normalizedRequest = normalizeServiceText(descripcion);
-      const matchesByCode = serviciosActivos.filter((servicio) =>
-        isExplicitlyMentioned(normalizedRequest, servicio.codigo)
-      );
-      const matchesByName = serviciosActivos.filter((servicio) =>
-        isExplicitlyMentioned(normalizedRequest, servicio.nombre)
-      );
-      const servicesByName = new Map<string, (typeof serviciosActivos)[number]>();
-      for (const service of matchesByName) {
-        const currentMatch = servicesByName.get(service.nombre);
-        const currentPrice = currentMatch && preciosHistoricos.get(currentMatch.id_servicio);
-        const servicePrice = preciosHistoricos.get(service.id_servicio);
-        if (!currentMatch || (servicePrice && (!currentPrice || servicePrice.fecha > currentPrice.fecha))) {
-          servicesByName.set(service.nombre, service);
-        }
-      }
-      const selectedServices = matchesByCode.length > 0
-        ? [
-          ...matchesByCode,
-          ...[...servicesByName.values()].filter((service) =>
-            !matchesByCode.some((codeMatch) => codeMatch.nombre === service.nombre)
-          ),
-          ]
-        : [...servicesByName.values()];
+    // Sin selección explícita: elegir servicios según la matriz y los términos de la descripción
+    const serviciosFinales: Array<ServicioCatalogo & { cantidad: number }> = haySeleccionExplicita
+      ? serviciosExplicitos
+      : seleccionarServiciosPorDescripcion(descripcion, serviciosActivos, preciosHistoricos)
+        .map((service) => ({ ...service, cantidad: numMuestras }));
 
-      // Si no detectó servicios específicos, usar el primer servicio activo como fallback
-      serviciosParaUsar = (selectedServices.length > 0 ? selectedServices : serviciosActivos.slice(0, 1))
-        .map((service) => ({ ...service, cantidad: 3 }));
-    }
-
-    if (serviciosParaUsar.length === 0) {
+    if (serviciosFinales.length === 0) {
       throw new Error('No hay servicios activos en el catálogo para crear el borrador.');
     }
 
-    // Filtrar solo servicios con precio histórico, o usar ML puro
-    const serviciosConPrecio = serviciosParaUsar.filter(
-      (service) => preciosHistoricos.has(service.id_servicio)
-    );
-    const serviciosFinales = haySeleccionExplicita
-      ? serviciosParaUsar
-      : (serviciosConPrecio.length > 0 ? serviciosConPrecio : serviciosParaUsar.slice(0, 1));
-
-    // Detectar número de muestras desde descripción
-    const matchMuestras = texto.match(/(\d+)\s*(?:punto|muestra|estacion|calicata)/);
-    const numMuestras = matchMuestras ? parseInt(matchMuestras[1]) : 3;
     const totalUnidades = serviciosFinales.reduce((sum, service) => sum + service.cantidad, 0);
 
     // Obtener admin del sistema (creador del borrador)
@@ -387,11 +487,11 @@ const generarBorradorAutomatico = async (
                 const precioUnit = histPrecio
                   ? histPrecio.precio_unit
                   : montoML > 0
-                      ? Math.round((montoML / (haySeleccionExplicita ? totalUnidades : numMuestras || 1)) * 100) / 100
+                      ? Math.round((montoML / (totalUnidades || 1)) * 100) / 100
                     : 450;
                 return {
                   id_servicio:  service.id_servicio,
-                  cantidad:     haySeleccionExplicita ? service.cantidad : numMuestras,
+                  cantidad:     service.cantidad,
                   precio_unit:  precioUnit,
                 };
               }),
